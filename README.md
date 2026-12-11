@@ -5,7 +5,7 @@ A breath-controlled MIDI instrument that plays like a saxophone but makes its so
 <!-- TODO: hero photo of the instrument -->
 <!-- ![The EWI](media/ewi.jpg) -->
 
-**Status:** working instrument · demonstrated at Austin Straight Music · offered through [Echelis Audio](https://echelisaudio.com)
+**Status:** working instrument · demonstrated at Austin Straight Music · offered through Echelis Audio
 
 ---
 
