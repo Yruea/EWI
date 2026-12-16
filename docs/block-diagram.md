@@ -5,7 +5,7 @@ Status: draft, 2026-12-16. Follows [`SPEC.md`](SPEC.md). Part numbers are the SP
 ## 1. Signal and data
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph MP[Mouthpiece, washable, no electronics]
         BT[Breath tube]
         BB[Bite bladder]
