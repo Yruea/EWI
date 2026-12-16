@@ -52,7 +52,7 @@ Legend: **D** = decided by Shane. **T** = target from research, change if measur
 | Audio | PCM5102A I2S DAC + TPA6132A2-class headphone amp | | T, specs unverified |
 | Charger | TI BQ25185 (power-path, 1 A) | MCP73871 | T |
 | 3.3 V rail | Low-noise LDO, about 500 mA | | T |
-| Fuel gauge | MAX17048 | | T [A] |
+| Battery level | 1 MΩ / 1 MΩ divider to an ADC1 pin (MAX17048 dropped: no datasheet retrieved, not stocked at JLCPCB) | | D |
 | Battery | 1S Li-ion, 2,000 mAh | | D |
 
 ## 5. Mechanical (Fusion)
