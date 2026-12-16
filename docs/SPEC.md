@@ -1,6 +1,6 @@
 # EWI requirements spec (draft 0.1)
 
-Status: draft, 2026-12-15. Sources and reasoning: [`reports/EWI hardware requirements and parts.md`](../reports/EWI%20hardware%20requirements%20and%20parts.md).
+Status: draft, 2026-12-15. Sources and reasoning: [`reports/EWI hardware requirements and parts.md`](../reports/EWI%20hardware%20requirements%20and%20parts.md). Block diagram: [`block-diagram.md`](block-diagram.md).
 
 Legend: **D** = decided by Shane. **T** = target from research, change if measurement says so. **TBD** = open question. **[A]** = assumption, not sourced.
 

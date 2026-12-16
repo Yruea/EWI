@@ -1,0 +1,130 @@
+# EWI block diagram (rev 0.1)
+
+Status: draft, 2026-12-16. Follows [`SPEC.md`](SPEC.md). Part numbers are the SPEC candidates; anything marked **[A]** is an assumption to confirm at schematic time.
+
+## 1. Signal and data
+
+```mermaid
+flowchart LR
+    subgraph MP[Mouthpiece, washable, no electronics]
+        BT[Breath tube]
+        BB[Bite bladder]
+    end
+
+    subgraph NECK[Neck board]
+        BS[Breath sensor<br/>MS4525DO 1 psi<br/>I2C 0x28]
+        BIS[Bite sensor<br/>MP3V5004GP<br/>analog 0.6-3.0 V]
+    end
+
+    subgraph KEYS[Key boards, upper and lower]
+        HS[22 x DRV5033FA<br/>hall switches<br/>open drain]
+        SR[3 x 74HC165<br/>24-bit shift chain]
+        PF[P-FET<br/>key rail switch]
+        HS --> SR
+        PF -->|KEY_VDD| HS
+    end
+
+    subgraph MAIN[Main board]
+        MCU[ESP32-S3-MINI-1<br/>USB OTG, BLE 5, I2S, UART]
+        DAC[PCM5102A<br/>I2S DAC]
+        AMP[TPA6132A2<br/>headphone amp]
+        ESD[USBLC6-2<br/>ESD]
+        FG[MAX17048<br/>fuel gauge, I2C 0x36]
+        MIDI[TRS-A MIDI out<br/>3.3 V driver]
+    end
+
+    BT -->|dead-end tube| BS
+    BB -->|sealed tube| BIS
+    BS -->|I2C| MCU
+    FG -->|I2C| MCU
+    BIS -->|RC filter, ADC1| MCU
+    MCU -->|KEY_EN, 1 ms strobe| PF
+    MCU -->|SCK, PL| SR
+    SR -->|QH serial data| MCU
+    MCU -->|I2S BCK, LRCK, DIN| DAC
+    DAC -->|line, 2.1 Vrms| AMP
+    AMP --> HP[3.5 mm headphone jack]
+    MCU -->|UART TX 31.25 kbaud| MIDI
+    MIDI --> TRS[3.5 mm TRS MIDI jack]
+    USBC[USB-C receptacle] -->|D+ D-| ESD --> MCU
+    MCU -.->|BLE MIDI, on-module antenna| HOST[Phone, tablet, computer]
+    USBC -.->|USB MIDI| HOST
+```
+
+## 2. Power tree
+
+```mermaid
+flowchart TD
+    VBUS[USB-C VBUS 5 V<br/>5.1 k Rd on CC1 and CC2] --> CHG[BQ25185<br/>power-path charger, 1 A]
+    BAT[1S Li-ion 2,000 mAh<br/>with NTC] <--> CHG
+    CHG -->|SYS 3.5-4.5 V| SW[Power switch or<br/>LDO enable from button, assumption]
+    SW --> LDO1[LDO 3.3 V, about 500 mA<br/>digital rail]
+    SW --> LDO2[Low-noise LDO 3.3 V<br/>audio rail, assumption]
+    LDO1 --> D3V3[3V3: ESP32-S3, MS4525DO,<br/>MP3V5004GP, 74HC165, MAX17048, MIDI driver]
+    LDO1 --> PFET[P-FET, KEY_EN]
+    PFET --> KVDD[KEY_VDD: 22 x DRV5033FA<br/>plus pull-ups, 10 % duty]
+    LDO2 --> A3V3[A3V3: PCM5102A, TPA6132A2]
+    BAT --> FGC[MAX17048 senses cell]
+```
+
+Current estimate (draw figures are unsourced except the BLE measurement, see the report):
+
+| Load | Average |
+|---|---|
+| ESP32-S3, BLE on, Wi-Fi off | 85-125 mA (one user measurement) |
+| Synth audio path (DAC + headphone amp) | 50-75 mA **[A]** |
+| 22 hall switches strobed at 10 % | about 6 mA |
+| Sensors, shift registers, gauge | under 5 mA **[A]** |
+| **Total** | **about 150-210 mA**, so 8-10 h on 2,000 mAh (SPEC R11) |
+
+## 3. Interfaces between blocks
+
+| Link | Signals | Notes |
+|---|---|---|
+| I2C bus 0 | SDA, SCL | MS4525DO (0x28), MAX17048 (0x36). 400 kHz. Pull-ups on main board. The MS4525DO sits on the neck board, so the bus runs through the body cable **[A: keep under about 30 cm or lower to 100 kHz]** |
+| Bite analog | BITE | MP3V5004GP output through an RC into an ADC1 pin. ADC1 avoids the ADC2/radio conflict |
+| Key chain | SCK, PL, QH, KEY_EN, KEY_VDD, 3V3, GND | 7 wires per key board, daisy-chained. Read order each 1 ms: KEY_EN low (P-FET on), wait 100 µs, pulse PL, clock 24 bits at SPI, KEY_EN high |
+| I2S | BCK, LRCK, DIN, XSMT (mute) | PCM5102A needs no MCLK. Mute pin held low at power-up to avoid pops |
+| Headphone | L, R, GND, amp enable | 3.5 mm TRS jack on the bottom cap |
+| MIDI TRS | UART TX, 3V3 | TRS type A: ring = pin 4 (source), tip = pin 5 (sink), sleeve = pin 2 **[A: confirm against MIDI Association RP-054]**. Series resistors per the 3.3 V MIDI electrical spec **[A: 33 Ω on pin 4, 10 Ω on pin 5; confirm against CA-033]** |
+| USB | D+, D-, VBUS, CC1, CC2 | Native USB on GPIO19/20. Class-compliant MIDI plus USB serial/JTAG for flashing |
+| User I/O | 1 RGB LED, 1 button (also BOOT) | Minimum until SPEC I5 is decided **[A]** |
+
+## 4. Proposed GPIO budget (ESP32-S3-MINI-1)
+
+Final numbers are set in the schematic. Strapping pins (GPIO0, 3, 45, 46) carry only the button or nothing.
+
+| Function | Pins | Proposed GPIO |
+|---|---|---|
+| USB D-, D+ | 2 | 19, 20 (fixed) |
+| I2C SDA, SCL | 2 | 8, 9 |
+| Bite ADC | 1 | 1 (ADC1_CH0) |
+| Key chain SCK, PL, QH | 3 | 12, 11, 13 |
+| Key rail enable | 1 | 10 |
+| I2S BCK, LRCK, DIN | 3 | 4, 5, 6 |
+| DAC mute, amp enable | 2 | 7, 15 |
+| MIDI UART TX | 1 | 17 |
+| Charger status, gauge alert | 2 | 16, 18 |
+| RGB LED (one data pin, addressable) | 1 | 21 |
+| Button / BOOT | 1 | 0 |
+| **Total** | **19** | Leaves spare GPIO for the display decision (SPEC I5) |
+
+If the WROOM-1 N16R8 replaces the MINI-1 for PSRAM, GPIO33-37 are taken by octal PSRAM; none of the pins above use them.
+
+## 5. Board split
+
+| Board | Location | Holds | Why |
+|---|---|---|---|
+| Neck board | Top of body, below the crook | MS4525DO, MP3V5004GP, tube barbs | Short tubes keep pneumatic lag low **[A: tube lag not modelled yet]** |
+| Upper key board | Left-hand stack | Left-hand, palm and octave key sensors, one or two 74HC165 | Sensors must sit under each key (SPEC M11) |
+| Lower key board | Right-hand stack and pinky table | Right-hand and pinky sensors, remaining 74HC165 | Same |
+| Main board | Lower body, above the bell | ESP32-S3, power, audio, MIDI, USB-C, both 3.5 mm jacks | Ports on the bottom cap, battery low in the bell (SPEC M9). Antenna end must face plastic, away from the hands and the cell |
+
+Boards join with FFC or JST-SH cables: the key chain needs 7 conductors, and I2C plus the bite signal add 3 more on the neck run.
+
+## 6. Open items
+
+- SPEC I5: display, LEDs only, or app-only settings. This sets the spare GPIO use and the top-of-body layout.
+- Tube lag between mouthpiece and sensor: add to `sim/breath_chain.py` once tube length is known.
+- Confirm the TRS-A pin mapping and 3.3 V MIDI resistor values against the MIDI Association documents.
+- Confirm the BQ25185 SYS voltage range and NTC handling against its datasheet.
