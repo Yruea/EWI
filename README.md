@@ -54,6 +54,8 @@ Before locking in a filter I modelled the whole control chain: sensor lag, sampl
 | Bessel-2 80 Hz | -1.1 | 2.69 | 3.50 | 9 | 0.302 | 7.83 | yes |
 | moving average 8 taps (4 ms) | -0.6 | 1.75 | 3.00 | 7 | 0.354 | 7.33 | yes |
 
+![Scorecard of the five candidate filters](sim/out/scorecard.png)
+
 ![Bode plot and group delay of the five candidate filters](sim/out/bode.png)
 
 ![Step, tonguing and vibrato response through each filter](sim/out/time.png)
