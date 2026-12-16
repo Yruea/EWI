@@ -33,6 +33,14 @@ flowchart TB
         MIDI[TRS-A MIDI out<br/>3.3 V driver]
     end
 
+    subgraph UI[Settings panel]
+        OLED[SSD1306 0.96 in OLED<br/>128 x 64, I2C 0x3C]
+        BTN[3 buttons<br/>menu, up, down]
+    end
+
+    MCU -->|I2C bus 1, own bus| OLED
+    BTN -->|GPIO| MCU
+
     BT -->|dead-end tube| BS
     BB -->|sealed tube| BIS
     BS -->|I2C| MCU
@@ -60,7 +68,7 @@ flowchart TD
     CHG -->|SYS 3.5-4.5 V| SW[Power switch or<br/>LDO enable from button, assumption]
     SW --> LDO1[LDO 3.3 V, about 500 mA<br/>digital rail]
     SW --> LDO2[Low-noise LDO 3.3 V<br/>audio rail, assumption]
-    LDO1 --> D3V3[3V3: ESP32-S3, MS4525DO,<br/>MP3V5004GP, 74HC165, MAX17048, MIDI driver]
+    LDO1 --> D3V3[3V3: ESP32-S3, MS4525DO,<br/>MP3V5004GP, 74HC165, MAX17048, MIDI driver, OLED]
     LDO1 --> PFET[P-FET, KEY_EN]
     PFET --> KVDD[KEY_VDD: 22 x DRV5033FA<br/>plus pull-ups, 10 % duty]
     LDO2 --> A3V3[A3V3: PCM5102A, TPA6132A2]
@@ -75,7 +83,8 @@ Current estimate (draw figures are unsourced except the BLE measurement, see the
 | Synth audio path (DAC + headphone amp) | 50-75 mA **[A]** |
 | 22 hall switches strobed at 10 % | about 6 mA |
 | Sensors, shift registers, gauge | under 5 mA **[A]** |
-| **Total** | **about 150-210 mA**, so 8-10 h on 2,000 mAh (SPEC R11) |
+| OLED, mostly dark pixels | about 10-20 mA **[A]**; blank it after a timeout while playing |
+| **Total** | **about 160-230 mA**, so roughly 7.5-10 h on 2,000 mAh. Blanking the OLED keeps SPEC R11 (8-10 h) |
 
 ## 3. Interfaces between blocks
 
@@ -88,7 +97,9 @@ Current estimate (draw figures are unsourced except the BLE measurement, see the
 | Headphone | L, R, GND, amp enable | 3.5 mm TRS jack on the bottom cap |
 | MIDI TRS | UART TX, 3V3 | TRS type A: ring = pin 4 (source), tip = pin 5 (sink), sleeve = pin 2 **[A: confirm against MIDI Association RP-054]**. Series resistors per the 3.3 V MIDI electrical spec **[A: 33 Ω on pin 4, 10 Ω on pin 5; confirm against CA-033]** |
 | USB | D+, D-, VBUS, CC1, CC2 | Native USB on GPIO19/20. Class-compliant MIDI plus USB serial/JTAG for flashing |
-| User I/O | 1 RGB LED, 1 button (also BOOT) | Minimum until SPEC I5 is decided **[A]** |
+| I2C bus 1 | SDA1, SCL1 | SSD1306 OLED only. A full 1 KB frame takes about 25 ms at 400 kHz, so it gets the S3's second I2C controller and never delays a breath read on bus 0 |
+| Buttons | MENU (BOOT), UP, DOWN | Active low, internal pull-ups, debounced in firmware |
+| Status LED | 1 addressable RGB LED | Charge and power state while the OLED is blank |
 
 ## 4. Proposed GPIO budget (ESP32-S3-MINI-1)
 
@@ -106,8 +117,10 @@ Final numbers are set in the schematic. Strapping pins (GPIO0, 3, 45, 46) carry 
 | MIDI UART TX | 1 | 17 |
 | Charger status, gauge alert | 2 | 16, 18 |
 | RGB LED (one data pin, addressable) | 1 | 21 |
-| Button / BOOT | 1 | 0 |
-| **Total** | **19** | Leaves spare GPIO for the display decision (SPEC I5) |
+| MENU button (BOOT) | 1 | 0 |
+| UP, DOWN buttons | 2 | 40, 41 |
+| OLED I2C bus 1 SDA, SCL | 2 | 38, 39 |
+| **Total** | **23** | Spares remain for a fourth button or a bite-sensor upgrade |
 
 If the WROOM-1 N16R8 replaces the MINI-1 for PSRAM, GPIO33-37 are taken by octal PSRAM; none of the pins above use them.
 
@@ -124,7 +137,7 @@ Boards join with FFC or JST-SH cables: the key chain needs 7 conductors, and I2C
 
 ## 6. Open items
 
-- SPEC I5: display, LEDs only, or app-only settings. This sets the spare GPIO use and the top-of-body layout.
+- OLED and button position on the body: set in Fusion, where the player can see it without moving the hands. Decides whether the panel sits on the main board or on its own cable.
 - Tube lag between mouthpiece and sensor: add to `sim/breath_chain.py` once tube length is known.
 - Confirm the TRS-A pin mapping and 3.3 V MIDI resistor values against the MIDI Association documents.
 - Confirm the BQ25185 SYS voltage range and NTC handling against its datasheet.
