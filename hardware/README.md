@@ -55,14 +55,15 @@ The drawing style is label-based: every pin has a short wire and a net label, so
 The remaining DRC findings are silkscreen overlaps and library-table warnings from the local KiCad setup.
 
 - Main board is 32 mm wide, not 30: USB-C and two PJ320D jacks need about 31 mm across the bottom edge.
-- Tracks: signals 0.15 mm, power 0.3 mm (500 mA input, 300 mA charge). Power tracks neck to 0.15 mm only where they leave the 0.4-0.5 mm pitch pins of the BQ25185 and TPA6132A2.
+- Tracks: signals 0.15 mm, power 0.3 mm (500 mA input, 300 mA charge). Every power net is 0.3 mm except 1.2 mm escapes at 0.2 mm where BAT and VBUS leave the BQ25185's 0.4 mm pitch pins.
+- BAT and VBUS are drawn by the script before autorouting (`hand` in `BOARDS`): a short escape from the charger pin to a via, 0.3 mm on B.Cu, and a via at the far end. Freerouting's necked retry otherwise routes any power connection that starts at a fine-pitch pin entirely at 0.15 mm. After routing, `widen_power` widens the remaining thin power segments as far as DRC allows, and the run reports any power track under 0.3 mm that is longer than 1.5 mm.
+- Freerouting router settings only take effect as environment variables (`FREEROUTING__ROUTER__...`); it ignores the command-line forms.
 - Antenna end of the ESP32 module sits at the top board edge. The footprint's keepout keeps all copper out above it.
 - PJ320D jacks are 4-pole. A TRS plug's sleeve touches both R2 and S, so both connect to GND in the schematic.
 - Key boards wait for key positions measured on a real alto (SPEC M4).
 
 ### To fix by hand before ordering
 
-- **BAT path:** 9.7 mm on F.Cu and 8.1 mm on In2.Cu routed at 0.15 mm next to the charger. JLCPCB inner layers default to 0.5 oz copper, which is too thin for 300 mA. Widening it in place breaks clearance to CHG_STAT2 and two vias, so the charger area needs more room.
 - Placement is a first pass. Move decoupling capacitors next to their pins, keep the DAC and amplifier away from the ESP32, and tidy silkscreen.
 
 ## Changes from the block diagram

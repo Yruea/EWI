@@ -5,5 +5,5 @@ __pycache__/
 fp-info-cache
 _autosave-*
 hardware/.tools/
-hardware/*/freerouting.log
+hardware/*/freerouting*.log
 hardware/*/*.ses

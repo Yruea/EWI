@@ -49,10 +49,14 @@ BOARDS = {
             ((24, 6, 31.7, 21), ["R13", "R14", "R15", "R16", "R17", "C12"]),
             ((6.8, 21.5, 25.2, 34.5), ["SW2", "SW3", "SW4", "Q1", "R18"]),
             ((6.8, 35, 25.2, 46), ["U3", "C5", "C6", "U4", "C7", "C8", "R9"]),
-            ((6.8, 46.5, 25.2, 56.5), ["U2", "C2", "C3", "R3", "R4", "R5", "R6", "R7", "R8", "C4"]),
+            # charger beside the battery connector J2, spaced out so BAT and SYS route at full width
+            ((11, 48, 25.2, 67), ["U2", "C3", "C2", "R3", "R4", "R5", "R6", "R7", "R8", "C4"], 1.0),
             ((0.3, 68, 31.7, 94.5), ["U6", "C13", "C14", "C15", "C16", "C17", "C18", "R19", "C19", "C20", "C21", "C22",
                                    "U7", "C23", "C24", "C25", "C26", "U1", "R1", "R2", "C1", "R20", "R21"]),
-        ]),
+        ],
+        # charger power pins out to their far ends, 0.3 mm on B.Cu (BAT up to 300 mA, VBUS up to 500 mA)
+        hand=[("BAT", ("U2", "2"), ("J2", "1"), 1.2, 0.15, 0.3),
+              ("VBUS", ("U2", "10"), ("C1", "1"), 1.2, 0.15, 0.3, -1.5)]),
     "ewi-neck": dict(
         size=(26, 52), layers=2, planes={"B.Cu": "GND"},
         fixed={"U1": (13, None, "top"), "U2": (13, 33, "top"), "J1": (13, None, "bottom")},
@@ -172,7 +176,8 @@ def build(name, cfg):
             move_to(fp, x, y)
         placed.add(ref)
 
-    for (x0, y0, x1, y1), refs in cfg["regions"]:
+    for (x0, y0, x1, y1), refs, *opt in cfg["regions"]:
+        gap = opt[0] if opt else GAP
         cx, cy, row_h = x0, y0, 0
         for ref in refs:
             fp = fps[ref]
@@ -180,11 +185,11 @@ def build(name, cfg):
             if w > h and w > (x1 - x0):  # too wide for the region: stand it up
                 fp.SetOrientationDegrees(90); w, h = h, w
             if cx + w > x1 + 1e-6:
-                cx, cy, row_h = x0, cy + row_h + GAP, 0
+                cx, cy, row_h = x0, cy + row_h + gap, 0
             if cy + h > y1 + 1e-6:
                 sys.exit(f"{name}: region {x0, y0, x1, y1} full at {ref}")
             move_to(fp, cx + w / 2, cy + h / 2)
-            cx += w + GAP; row_h = max(row_h, h)
+            cx += w + gap; row_h = max(row_h, h)
             placed.add(ref)
     missing = set(fps) - placed
     if missing:
@@ -206,21 +211,93 @@ def build(name, cfg):
     return path
 
 
-def route(path, passes=60):
+def freeroute(path, passes, stage, extra_env):
     b = pcbnew.LoadBoard(str(path))
     dsn, ses = path.with_suffix(".dsn"), path.with_suffix(".ses")
     assert pcbnew.ExportSpecctraDSN(b, str(dsn)), "DSN export failed"
-    r = subprocess.run(["java", "-jar", str(JAR), "-de", str(dsn), "-do", str(ses), "-mp", str(passes), "--gui.enabled=false",
-                        "--router.autorouter.priority_net_classes=Power"],
-                       capture_output=True, text=True, timeout=3600,
-                       env={**os.environ, "FREEROUTING__ROUTER__NECK_WIDTH_UM": "150"})  # neck only to leave 0.4-0.5 mm pitch pins
-    path.with_name("freerouting.log").write_text(r.stdout + r.stderr, encoding="utf8")
+    # router settings only take effect as environment variables; Freerouting ignores the CLI forms
+    env = {**os.environ, "FREEROUTING__ROUTER__NECK_WIDTH_UM": "150", **extra_env}  # neck only to leave 0.4-0.5 mm pitch pins
+    r = subprocess.run(["java", "-jar", str(JAR), "-de", str(dsn), "-do", str(ses), "-mp", str(passes), "--gui.enabled=false"],
+                       capture_output=True, text=True, timeout=3600, env=env)
+    path.with_name(f"freerouting-{stage}.log").write_text(r.stdout + r.stderr, encoding="utf8")
     if not ses.exists():
         sys.exit(f"Freerouting gave no session file:\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
     assert pcbnew.ImportSpecctraSES(b, str(ses)), "SES import failed"
+    pcbnew.SaveBoard(str(path), b)
+    dsn.unlink(); ses.unlink()
+
+
+def hand_route(path, routes):
+    """Pre-route nets the autorouter would neck: Freerouting's necked retry routes a whole power
+    connection at 0.15 mm when one end is a fine-pitch pin. Each route is (net, from pad, to pad,
+    escape mm, neck, width[, end via dy mm]): a neck-width escape straight out of the first pad's pin row to a via,
+    full width on B.Cu, and a via beside the second pad. B.Cu keeps F.Cu free for the other pins of
+    the fine-pitch part. Tracks are locked; Freerouting joins the net's other pads to them."""
+    b = pcbnew.LoadBoard(str(path))
+
+    def seg(s0, s1, w, layer, net):
+        t = pcbnew.PCB_TRACK(b)
+        t.SetStart(s0); t.SetEnd(s1); t.SetWidth(MM(w)); t.SetLayer(layer); t.SetNet(net); t.SetLocked(True)
+        b.Add(t)
+
+    def via(at, net):
+        v = pcbnew.PCB_VIA(b)
+        v.SetPosition(at); v.SetWidth(MM(0.6)); v.SetDrill(MM(0.3)); v.SetNet(net); v.SetLocked(True)
+        b.Add(v)
+
+    for net, (r0, n0), (r1, n1), esc, neck, width, *dy in routes:
+        a, z = b.FindFootprintByReference(r0).FindPadByNumber(n0), b.FindFootprintByReference(r1).FindPadByNumber(n1)
+        p0, p3 = a.GetPosition(), z.GetPosition()
+        side = 1 if p0.x > b.FindFootprintByReference(r0).GetPosition().x else -1  # leave on the pad's side of the part
+        p1 = pcbnew.VECTOR2I(p0.x + side * MM(esc), p0.y)
+        p2 = pcbnew.VECTOR2I(p1.x, p3.y + MM(dy[0] if dy else 0))  # dy keeps the via off neighbouring pads
+        seg(p0, p1, neck, pcbnew.F_Cu, a.GetNet()); via(p1, a.GetNet())
+        seg(p1, p2, width, pcbnew.B_Cu, a.GetNet()); via(p2, a.GetNet())
+        seg(p2, p3, width, pcbnew.F_Cu, a.GetNet())
+    pcbnew.SaveBoard(str(path), b)
+
+
+def route(path, cfg, passes=60):
+    hand_route(path, cfg.get("hand", []))
+    freeroute(path, passes, "all", {})
+    b = pcbnew.LoadBoard(str(path))
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     pcbnew.SaveBoard(str(path), b)
-    dsn.unlink()
+
+
+def widen_power(path, steps=(0.3, 0.25, 0.2)):
+    """Freerouting's necked retry routes a whole power connection at the 0.15 mm neck, not just the
+    pin escape. Widen each thin power segment back up; where DRC objects, step down a width."""
+    rpt = path.with_name("widen-drc.json")
+    b = pcbnew.LoadBoard(str(path))
+    full = b.GetDesignSettings().m_NetSettings.GetNetClassByName("Power").GetTrackWidth()
+    orig = {t.m_Uuid.AsString(): t.GetWidth() for t in b.GetTracks()
+            if t.GetClass() != "PCB_VIA" and t.GetNetClassName() == "Power" and t.GetWidth() < full}
+    todo = set(orig)
+
+    def set_widths(widths):
+        b = pcbnew.LoadBoard(str(path))
+        for t in b.GetTracks():
+            u = t.m_Uuid.AsString()
+            if u in widths:
+                t.SetWidth(widths[u])
+        pcbnew.SaveBoard(str(path), b)
+
+    for w in steps:
+        if not todo:
+            break
+        set_widths({u: max(MM(w), orig[u]) for u in todo})
+        failed = set()
+        while True:  # the routed board was clean, so reverting offenders always converges
+            subprocess.run([str(CLI), "pcb", "drc", "--format", "json", "--refill-zones", "--severity-error", "-o", str(rpt), str(path)],
+                           capture_output=True)
+            bad = {i.get("uuid") for v in json.loads(rpt.read_text(encoding="utf8"))["violations"] for i in v["items"]} & (todo - failed)
+            if not bad:
+                break
+            failed |= bad
+            set_widths({u: orig[u] for u in bad})
+        todo = failed  # retry these at the next, narrower step
+    rpt.unlink(missing_ok=True)
 
 
 def drc(path):
@@ -233,6 +310,13 @@ def drc(path):
     for x in v + s:
         kinds[x["type"]] = kinds.get(x["type"], 0) + 1
     print(f"{path.stem}: {len(v)} DRC, {len(u)} unconnected, {len(s)} parity; {kinds}")
+    # power may neck only to leave fine-pitch pins: flag any thin power run longer than 1.5 mm
+    b = pcbnew.LoadBoard(str(path))
+    thin = [(t.GetNetname(), t.GetLayerName(), round(pcbnew.ToMM(t.GetLength()), 1)) for t in b.GetTracks()
+            if t.GetClass() != "PCB_VIA" and t.GetNetClassName() == "Power"
+            and t.GetWidth() < b.GetDesignSettings().m_NetSettings.GetNetClassByName("Power").GetTrackWidth()
+            and t.GetLength() > MM(1.5)]
+    print(f"{path.stem}: thin power runs over 1.5 mm: {thin or 'none'}")
     return v, u, s
 
 
@@ -241,5 +325,6 @@ if __name__ == "__main__":
     for n in names:
         p = build(n, BOARDS[n])
         if "--place-only" not in os.environ.get("EWI_PCB", ""):
-            route(p)
+            route(p, BOARDS[n])
+            widen_power(p)
         drc(p)
