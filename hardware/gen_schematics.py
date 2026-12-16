@@ -28,17 +28,17 @@ uid = lambda *k: str(uuid.uuid5(uuid.NAMESPACE_URL, "ewi/" + "/".join(map(str, k
 # Pin tables from the datasheets named in hardware/README.md. (number, name, electrical type)
 CUSTOM = {
     "BQ25185": dict(
-        ref="U", fp="", ds="https://www.ti.com/lit/gpn/bq25185",
+        ref="U", fp="EWI:TI_WSON-10_2x2mm_P0.4mm_DLH0010A", ds="https://www.ti.com/lit/gpn/bq25185",
         desc="1 A linear charger with power path, SYS 4.5 V, WSON-10 (DLH 2x2 mm)",
-        left=[("10", "IN", "power_in"), ("4", "~{CE}", "input"), ("7", "ILIM/VSET", "passive"), ("8", "ISET", "passive"), ("6", "TS/MR", "passive"), ("5", "GND", "power_in")],
+        left=[("10", "IN", "power_in"), ("4", "~{CE}", "input"), ("7", "ILIM/VSET", "passive"), ("8", "ISET", "passive"), ("6", "TS/MR", "passive"), ("5", "GND", "power_in"), ("11", "EP", "passive")],
         right=[("1", "SYS", "power_out"), ("2", "BAT", "passive"), ("9", "STAT1", "open_collector"), ("3", "STAT2", "open_collector")]),
     "MS4525DO": dict(
-        ref="U", fp="", ds="https://www.te.com/commerce/DocumentDelivery/DDEController?Action=showdoc&DocId=Data+Sheet%7FMS4525DO%7FC2%7Fpdf%7FEnglish%7FENG_DS_MS4525DO_C2.pdf",
+        ref="U", fp="EWI:TE_MS4525DO_SS_J-Lead", ds="https://www.te.com/commerce/DocumentDelivery/DDEController?Action=showdoc&DocId=Data+Sheet%7FMS4525DO%7FC2%7Fpdf%7FEnglish%7FENG_DS_MS4525DO_C2.pdf",
         desc="Digital pressure sensor, I2C, 14-bit",
         left=[("2", "SUPPLY", "power_in"), ("1", "GND", "power_in")],
         right=[("3", "SDA", "bidirectional"), ("4", "SCL", "input"), ("5", "INT", "output"), ("6", "NC", "no_connect"), ("7", "NC", "no_connect"), ("8", "NC", "no_connect")]),
     "MP3V5004GP": dict(
-        ref="U", fp="", ds="https://www.nxp.com.cn/docs/en/data-sheet/MPXV5004G.pdf",
+        ref="U", fp="EWI:NXP_SOP-8_Case1369_SidePort", ds="https://www.nxp.com.cn/docs/en/data-sheet/MPXV5004G.pdf",
         desc="0-3.92 kPa gauge pressure sensor, analog out, 3 V. Pins 1, 5-8 are internal: do not connect",
         left=[("2", "VS", "power_in"), ("3", "GND", "power_in")],
         right=[("4", "VOUT", "output"), ("1", "DNC", "no_connect"), ("5", "DNC", "no_connect"), ("6", "DNC", "no_connect"), ("7", "DNC", "no_connect"), ("8", "DNC", "no_connect")]),
@@ -118,8 +118,8 @@ MAIN = {
         C("C1", "10u", "VBUS", "GND", note="25 V X5R"), FLAG("#FLG01", "VBUS"), FLAG("#FLG02", "GND"),
     ],
     "Charger and battery": [
-        P("U2", "EWI:BQ25185", "BQ25185", {"10": "VBUS", "4": "GND", "7": "ILIM", "8": "ISET", "6": "BAT_NTC", "5": "GND", "1": "SYS", "2": "BAT", "9": "CHG_STAT1", "3": "CHG_STAT2"},
-          note="TI DLH WSON-10 2x2 mm footprint still to draw"),
+        P("U2", "EWI:BQ25185", "BQ25185", {"10": "VBUS", "4": "GND", "7": "ILIM", "8": "ISET", "6": "BAT_NTC", "5": "GND", "1": "SYS", "2": "BAT", "9": "CHG_STAT1", "3": "CHG_STAT2", "11": "GND"},
+          note="Thermal pad to GND"),
         R("R3", "18k", "ILIM", "GND", note="1 %: VBATREG 4.2 V, input limit 500 mA (Table 6-1)"),
         R("R4", "1k", "ISET", "GND", note="1 %: ICHG = 300 AOhm / 1 k = 300 mA"),
         C("C2", "10u", "SYS", "GND", note="25 V"), C("C3", "4.7u", "BAT", "GND"),
@@ -373,6 +373,7 @@ class Sheet:
             f'(lib_symbols {libs})\n' + "\n".join(self.items) + '\n(sheet_instances (path "/" (page "1")))(embedded_fonts no))\n', encoding="utf8")
         (folder / f"{self.name}.kicad_pro").write_text(json.dumps({"meta": {"filename": f"{self.name}.kicad_pro", "version": 3}}, indent=2), encoding="utf8")
         (folder / "sym-lib-table").write_text('(sym_lib_table (version 7)\n  (lib (name "EWI")(type "KiCad")(uri "${KIPRJMOD}/../lib/EWI.kicad_sym")(options "")(descr "EWI custom symbols"))\n)\n', encoding="utf8")
+        (folder / "fp-lib-table").write_text('(fp_lib_table (version 7)\n  (lib (name "EWI")(type "KiCad")(uri "${KIPRJMOD}/../lib/EWI.pretty")(options "")(descr "EWI custom footprints"))\n)\n', encoding="utf8")
 
 
 def nets_of(blocks):

@@ -3,6 +3,7 @@
 Four KiCad 10 boards, generated from one Python file. Edit the netlists in [`gen_schematics.py`](gen_schematics.py), then run:
 
 ```
+python hardware/gen_footprints.py
 python hardware/gen_schematics.py
 ```
 
@@ -28,6 +29,16 @@ The drawing style is label-based: every pin has a short wire and a net label, so
 | TRS type A: ring = pin 4, tip = pin 5, sleeve = pin 2 | **Assumption.** RP-054 gives the mapping only as a drawing, which was not read |
 | ESP32-S3, PCM5102A, TPA6132A2, USBLC6-2SC6, AP2112K, TPS7A20, 74HC165, DRV5033, AO3401A pinouts | KiCad 10 standard symbol libraries |
 
+## Custom footprints
+
+[`gen_footprints.py`](gen_footprints.py) writes [`lib/EWI.pretty`](lib/EWI.pretty). Each board's `fp-lib-table` points at it.
+
+| Footprint | Part | Source |
+|---|---|---|
+| `TI_WSON-10_2x2mm_P0.4mm_DLH0010A` | BQ25185 | TI example board layout for DLH0010A: pads 0.5 x 0.2, 2.1 mm centre to centre, 0.4 mm pitch; thermal pad 0.9 x 1.5 (pad 11, to GND), paste 0.85 x 1.38 |
+| `TE_MS4525DO_SS_J-Lead` | MS4525DO-SS...S | TE datasheet 07/2023 page 12: 8 J-leads at 2.54 mm, lead width 0.5 mm, port 7.5 mm at +Y |
+| `NXP_SOP-8_Case1369_SidePort` | MP3V5004GP | NXP MPxx5004 section 4.2: pads 2.54 x 1.52, 2.54 mm pitch, 16.76 mm between rows; case 1369 body and port |
+
 ## Changes from the block diagram
 
 - **MAX17048 fuel gauge removed.** Its datasheet could not be retrieved and JLCPCB does not stock it. A 1 MΩ / 1 MΩ divider on GPIO2 reads battery voltage instead (2 µA drain).
@@ -36,7 +47,8 @@ The drawing style is label-based: every pin has a short wire and a net label, so
 
 ## Open items before layout
 
-- Footprints still to draw: BQ25185 (TI DLH WSON-10, 2 x 2 mm), MS4525DO (J-lead SMT), MP3V5004GP (case 1369 SOP-8 with port).
+- MS4525DO pads: TE's PCB layout note was not obtained. The pads cover the J-lead contact (10.4 to 12.7 mm lead span) plus 0.4 mm each way. Check against the note or a sample.
+- MP3V5004GP pads use NXP's minimum recommended SOP footprint (section 4.2, drawn for case 98ASB17756C). Case 1369 has the same 2.54 mm pitch; its 18.21 mm lead tip span fits the 16.76 mm pad row spacing.
 - Confirm the MS4525DO ordering code (`MS4525DO-SS3AI001GS` is assembled from the datasheet's code table) and its stock. Neither the MS4525DO nor the MAX17048 is on JLCPCB.
 - PCM5102A LDOO capacitor (1 µF) and TPA6132A2 exposed pad to GND: check against the TI datasheets.
 - TPA6132A2 gain pins set to -6 dB (G0 = G1 = 0) to keep the 2.1 Vrms DAC output from clipping on a 3.3 V supply. Check the gain table.
