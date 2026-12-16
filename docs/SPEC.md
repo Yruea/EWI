@@ -48,7 +48,7 @@ Legend: **D** = decided by Shane. **T** = target from research, change if measur
 | MCU | ESP32-S3-MINI-1 (or WROOM-1 N16R8 if synth needs PSRAM) | none found with USB+BLE+touch | T |
 | Breath sensor | TE MS4525DO, 001 (1 psi), 3.3 V, I2C, 0.5 ms (reed-like feel needs about 8 kPa) | Honeywell ABP2 | T |
 | Bite sensor | Sealed silicone bladder plus second pressure sensor (MP3V5004GP on ADC avoids the MS4525DO 0x28 address clash) | none | T, build unknown, prototype |
-| Keys (22, sax layout) | Mechanical keys, magnet in each key, hall sensor on the PCB under it. Continuous-sampling digital hall switch per key [A: duty-cycled low-power parts such as DRV5032 sample too slowly; verify rates]. 22 inputs read through 74HC165 shift registers over SPI or direct GPIO, full scan well under 1 ms | Linear hall (DRV5055 class) via analog mux, if key travel position is wanted | D (mechanical hall), part TBD |
+| Keys (22, sax layout) | **TI DRV5033FAQDBZR** (LCSC C2869057), one per key, magnet in the key above it. Omnipolar, open-drain, SOT-23, 2.5-38 V, BOP ±3.5 mT typ (±1.8 to ±6.8 mT), BRP ±2 mT typ, 2.7 mA, continuous (30 kHz bandwidth). All 22 sensors and their pull-ups sit on one P-FET-switched rail that the MCU strobes every 1 ms: power on, wait 100 µs (FA power-on time 35-70 µs, from the DRV5033-Q1 sheet; verify against the base datasheet), latch all 22 outputs into 74HC165 shift registers, read over SPI, power off. Every key is sampled at the same instant, so there is no skew between keys | DRV5033AJQDBZR (LCSC C85151, ±6.9 mT, low stock); TMAG5328 A1Z (1.8 mA continuous, SOT-23-6, adjustable threshold) | D (part), magnet and gap TBD |
 | Audio | PCM5102A I2S DAC + TPA6132A2-class headphone amp | | T, specs unverified |
 | Charger | TI BQ25185 (power-path, 1 A) | MCP73871 | T |
 | 3.3 V rail | Low-noise LDO, about 500 mA | | T |
@@ -70,7 +70,8 @@ Legend: **D** = decided by Shane. **T** = target from research, change if measur
 | M9 | Ports | USB-C, MIDI, headphone at bottom cap; battery low in bell | [A] |
 | M10 | Strap ring, thumb rest, balance point | | Must measure |
 | M11 | Keywork | Pivoting keys with return springs and a magnet per key; sensor-to-magnet gap set by key travel. Hall sensors must sit under every key, so the PCB follows the body (likely 2-3 boards joined by cable or flex) | D (mechanical), geometry TBD |
-| M12 | Key power budget | 22 always-on hall sensors may draw tens of mA [A: about 2-3 mA each for continuous parts; verify] and count against R11 | T, check in part selection |
+| M12 | Key power budget | Always on, 22 × 2.7 mA = 59 mA, about 7 h, which misses R11. Strobed at 10 % duty (100 µs per 1 ms): about 6 mA average | D (strobed) |
+| M13 | Key magnets | One small NdFeB magnet per key. Size and closed/open gap chosen so the field at the sensor is well above 6.8 mT pressed and well below 0.5 mT released (worst-case BOP/BRP). Measure with the first key prototype | TBD |
 
 ## 6. Verification
 
