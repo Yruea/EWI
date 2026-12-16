@@ -1,0 +1,181 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-16T02:03:16",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "10.0.8",
+    "schematic_parity": [],
+    "source": "ewi-neck.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "The current configuration does not include the footprint library 'Connector_JST'",
+            "items": [
+                {
+                    "description": "Footprint J1",
+                    "pos": {
+                        "x": 13.0,
+                        "y": 48.675
+                    },
+                    "uuid": "52ee8c8f-7602-4fa5-a0fd-026fe1e824d6"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C1",
+                    "pos": {
+                        "x": 1.955,
+                        "y": 43.505
+                    },
+                    "uuid": "702171e5-5cfb-45c3-a256-11c22a947cdf"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C2",
+                    "pos": {
+                        "x": 4.835,
+                        "y": 43.775
+                    },
+                    "uuid": "8799a6ce-aa23-405c-ac87-947434d0863a"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C4",
+                    "pos": {
+                        "x": 10.025,
+                        "y": 43.505
+                    },
+                    "uuid": "91674fdd-54c6-4ac5-904d-55a2f84c2179"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C3",
+                    "pos": {
+                        "x": 7.715,
+                        "y": 43.505
+                    },
+                    "uuid": "9f754a0f-b221-4713-b872-1d013e112fe7"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of U2",
+                    "pos": {
+                        "x": 13.0,
+                        "y": 43.61
+                    },
+                    "uuid": "a3fab40d-b0e7-4dc7-bebd-28cceeb1efae"
+                },
+                {
+                    "description": "Reference field of J1",
+                    "pos": {
+                        "x": 13.0,
+                        "y": 44.695
+                    },
+                    "uuid": "efa4ab35-b173-4a19-a4fd-017ce2d8279c"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C4",
+                    "pos": {
+                        "x": 10.025,
+                        "y": 42.345
+                    },
+                    "uuid": "8cf2f6cd-3f5b-48dc-902e-ae6d640ca46f"
+                },
+                {
+                    "description": "Segment of U2 on F.Silkscreen",
+                    "pos": {
+                        "x": 19.16,
+                        "y": 42.53
+                    },
+                    "uuid": "c4c8a03d-0fa1-4e3d-a8d2-a72807b17a80"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C3",
+                    "pos": {
+                        "x": 7.715,
+                        "y": 42.345
+                    },
+                    "uuid": "18eb4be7-86fe-437b-a7a7-b3ea8d857527"
+                },
+                {
+                    "description": "Segment of U2 on F.Silkscreen",
+                    "pos": {
+                        "x": 19.16,
+                        "y": 42.53
+                    },
+                    "uuid": "c4c8a03d-0fa1-4e3d-a8d2-a72807b17a80"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        }
+    ]
+}

@@ -39,6 +39,32 @@ The drawing style is label-based: every pin has a short wire and a net label, so
 | `TE_MS4525DO_SS_J-Lead` | MS4525DO-SS...S | TE datasheet 07/2023 page 12: 8 J-leads at 2.54 mm, lead width 0.5 mm, port 7.5 mm at +Y |
 | `NXP_SOP-8_Case1369_SidePort` | MP3V5004GP | NXP MPxx5004 section 4.2: pads 2.54 x 1.52, 2.54 mm pitch, 16.76 mm between rows; case 1369 body and port |
 
+## PCBs (layout rev 0.1)
+
+[`gen_pcb.py`](gen_pcb.py) builds each board from its schematic: outline, stackup, placement by functional region, Freerouting autoroute, ground planes, then KiCad DRC with schematic parity. Run it with KiCad's Python; it needs Java and Freerouting 2.6.0 in `hardware/.tools/` (not committed):
+
+```
+"C:/Users/Shane/AppData/Local/Programs/KiCad/10.0/bin/python.exe" hardware/gen_pcb.py ewi-main ewi-neck
+```
+
+| Board | Size | Layers | Result |
+|---|---|---|---|
+| Main | 32 x 110 mm | 4: F signal, In1 GND plane, In2 signal, B signal | Fully routed, 0 DRC errors, 0 parity errors |
+| Neck | 26 x 52 mm | 2: F signal, B GND pour | Fully routed, 0 DRC errors, 0 parity errors |
+
+The remaining DRC findings are silkscreen overlaps and library-table warnings from the local KiCad setup.
+
+- Main board is 32 mm wide, not 30: USB-C and two PJ320D jacks need about 31 mm across the bottom edge.
+- Tracks: signals 0.15 mm, power 0.3 mm (500 mA input, 300 mA charge). Power tracks neck to 0.15 mm only where they leave the 0.4-0.5 mm pitch pins of the BQ25185 and TPA6132A2.
+- Antenna end of the ESP32 module sits at the top board edge. The footprint's keepout keeps all copper out above it.
+- PJ320D jacks are 4-pole. A TRS plug's sleeve touches both R2 and S, so both connect to GND in the schematic.
+- Key boards wait for key positions measured on a real alto (SPEC M4).
+
+### To fix by hand before ordering
+
+- **BAT path:** 9.7 mm on F.Cu and 8.1 mm on In2.Cu routed at 0.15 mm next to the charger. JLCPCB inner layers default to 0.5 oz copper, which is too thin for 300 mA. Widening it in place breaks clearance to CHG_STAT2 and two vias, so the charger area needs more room.
+- Placement is a first pass. Move decoupling capacitors next to their pins, keep the DAC and amplifier away from the ESP32, and tidy silkscreen.
+
 ## Changes from the block diagram
 
 - **MAX17048 fuel gauge removed.** Its datasheet could not be retrieved and JLCPCB does not stock it. A 1 MΩ / 1 MΩ divider on GPIO2 reads battery voltage instead (2 µA drain).

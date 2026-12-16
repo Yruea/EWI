@@ -177,12 +177,12 @@ MAIN = {
           note="G0 = G1 = 0: -6 dB, keeps the 2.1 Vrms DAC out of clipping"),
         C("C23", "1u", "CPP", "CPN"), C("C24", "1u", "HPVDD", "GND"), C("C25", "1u", "HPVSS", "GND"), C("C26", "2.2u", "A3V3", "GND"),
         FLAG("#FLG03", "HPVSS"), FLAG("#FLG04", "HPVDD"),
-        P("J7", "Connector_Audio:AudioJack3", "Headphones", {"T": "HP_L", "R": "HP_R", "S": "GND"}, "Connector_Audio:Jack_3.5mm_PJ320D_Horizontal"),
+        P("J7", "Connector_Audio:AudioJack4", "Headphones", {"T": "HP_L", "R1": "HP_R", "R2": "GND", "S": "GND"}, "Connector_Audio:Jack_3.5mm_PJ320D_Horizontal"),
     ],
     "MIDI out, TRS type A": [
         R("R20", "33", "+3V3", "MIDI_SRC", size="1206", note="CA-033 RA for 3.3 V, 0.5 W"),
         R("R21", "10", "MIDI_TX", "MIDI_SINK", note="CA-033 RC for 3.3 V"),
-        P("J8", "Connector_Audio:AudioJack3", "MIDI OUT (TRS-A)", {"R": "MIDI_SRC", "T": "MIDI_SINK", "S": "GND"}, "Connector_Audio:Jack_3.5mm_PJ320D_Horizontal",
+        P("J8", "Connector_Audio:AudioJack4", "MIDI OUT (TRS-A)", {"R1": "MIDI_SRC", "T": "MIDI_SINK", "R2": "GND", "S": "GND"}, "Connector_Audio:Jack_3.5mm_PJ320D_Horizontal",
           note="Type A: ring = DIN pin 4, tip = DIN pin 5, sleeve = pin 2 (assumed, RP-054 drawing not read)"),
     ],
 }
