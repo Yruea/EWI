@@ -78,7 +78,7 @@ Legend: **D** = decided by Shane. **T** = target from research, change if measur
 | ID | Check | Method |
 |---|---|---|
 | V1 | R1-R5 | Mouthpiece test rig: log breath and bite at 2-5 kSPS, Welch PSD (Hann, 1 s segments) |
-| V2 | R3, R6 filter part | Python model: Laplace cascade, discretized to z (scipy, python-control); step, 16 Hz tonguing, 5 Hz vibrato, growl chirp |
+| V2 | R3, R6 filter part | `sim/breath_chain.py`: Laplace prototypes discretized to z (scipy), Bode and group delay, step, 16 Hz tonguing, 5 Hz vibrato, Welch PSD. First run (`sim/out/results.md`): NuEVI's 30 Hz one-pole fails (-5.8 dB at 50 Hz, 5.2 ms delay). One-pole 80 Hz, Bessel-2 80 Hz, Butterworth-2 80 Hz and an 8-tap moving average pass, 6.8-8.3 ms total over USB. Butterworth overshoots on attacks. Final pick waits on real sensor noise (V1) |
 | V3 | Analog front end (if any) | ngspice in KiCad, Monte Carlo |
 | V4 | R6, R7 | Measure end-to-end latency on hardware and publish it |
 | V5 | R11 | Battery rundown test |
