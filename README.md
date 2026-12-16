@@ -42,6 +42,26 @@ flowchart LR
 
 **Method:** I tuned it the way I practice music: play, listen, change one variable, play again.
 
+## Simulating the breath chain
+
+Before locking in a filter I modelled the whole control chain: sensor lag, sampling, the digital filter, send-on-change MIDI CC, transport, and the synth buffer. Five candidate filters went in, each checked against the spec (flat to 50 Hz, 3 ms or less group delay at 5 Hz, 10 ms total latency budget).
+
+| Filter | dB at 50 Hz | Group delay at 5 Hz (ms) | Step 50 % delay incl. sensor (ms) | Vibrato RMS error (% of depth) | Noise gain | USB total (ms) | Pass |
+|---|---|---|---|---|---|---|---|
+| one-pole 30 Hz (NuEVI default) | -5.8 | 5.16 | 5.00 | 14 | 0.212 | 9.33 | no |
+| one-pole 80 Hz | -1.4 | 1.98 | 2.50 | 7 | 0.334 | 6.83 | yes |
+| Butterworth-2 80 Hz | -0.6 | 2.81 | 4.00 | 9 | 0.297 | 8.33 | yes |
+| Bessel-2 80 Hz | -1.1 | 2.69 | 3.50 | 9 | 0.302 | 7.83 | yes |
+| moving average 8 taps (4 ms) | -0.6 | 1.75 | 3.00 | 7 | 0.354 | 7.33 | yes |
+
+![Bode plot and group delay of the five candidate filters](sim/out/bode.png)
+
+![Step, tonguing and vibrato response through each filter](sim/out/time.png)
+
+The NuEVI-style 30 Hz one-pole fails on both counts: 5.8 dB down at 50 Hz, and 9.3 ms of latency leaves almost nothing of the 10 ms budget. The 8-tap moving average is the fastest and tracks vibrato best, at the cost of the noisiest breath CC. BLE-MIDI adds 7.5-15 ms and falls outside the budget even in the best case, so the transport is USB.
+
+The model, its caveats and the rerun command live in [`sim/`](sim/README.md).
+
 ## What failed along the way
 
 <!-- TODO: this is the most convincing section. List 2–4 real things that didn't work at first
@@ -54,6 +74,7 @@ firmware/   ESP32 source code
 hardware/   schematic and PCB files (or PDF exports)
 media/      photos, demo video links
 docs/       notes, measurements, diagrams
+sim/        breath signal chain simulation
 ```
 
 ## Demo
