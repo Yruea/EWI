@@ -40,6 +40,7 @@ void audio_apply(const ewi_settings *s);
 
 extern ewi_settings settings;    // owned by ui.c; the control task reads it every tick
 extern ewi_ui_status ui_status;  // written by the control task, shown by ui.c
+extern ewi_diag ui_diag;         // raw readings for the diagnostics screen, written by the control task
 void settings_load(void);        // from NVS, or the defaults
 void ui_init(void);              // OLED, buttons and the menu task
 

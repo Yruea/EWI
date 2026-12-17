@@ -428,6 +428,21 @@ static void test_screen(void)
     TEST_ASSERT_EQUAL_HEX8(0x00, fb.px[7][60] & 0x3F);
 }
 
+static void test_diag_screen(void)
+{
+    ewi_fb fb;
+    ewi_ui_draw_diag(&fb, &(ewi_diag){.keys = EWI_KEY(K_OCTAVE) | EWI_KEY(K_LOW_C), .breath_pa = 1234, .bite = 2048,
+                                      .cell_mv = 3900, .charge = EWI_CHG_CHARGING});
+    // K01 box at x 16-18, rows 10-16: filled, so its centre column is set on both pages
+    TEST_ASSERT_EQUAL_HEX8(0xFC, fb.px[1][17] & 0xFC);  // rows 10-15
+    TEST_ASSERT_EQUAL_HEX8(0x01, fb.px[2][17] & 0x01);  // row 16
+    // K02 not pressed: hollow, centre column only has the top and bottom edges
+    TEST_ASSERT_EQUAL_HEX8(0x04, fb.px[1][22] & 0xFC);
+    // K22 = 10th box of the second row, x 61-63, rows 19-25: filled
+    TEST_ASSERT_EQUAL_HEX8(0xF8, fb.px[2][62] & 0xF8);
+    TEST_ASSERT_EQUAL_HEX8(0x03, fb.px[3][62] & 0x03);
+}
+
 static void test_battery(void)
 {
     TEST_ASSERT_EQUAL(EWI_CHG_IDLE, ewi_charge_state(true, true));
@@ -477,5 +492,6 @@ void app_main(void)
     RUN_TEST(test_menu);
     RUN_TEST(test_screen);
     RUN_TEST(test_battery);
+    RUN_TEST(test_diag_screen);
     printf(UNITY_END() ? "EWI TESTS FAILED\n" : "EWI TESTS PASSED\n");
 }

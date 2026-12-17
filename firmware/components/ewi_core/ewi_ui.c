@@ -204,3 +204,27 @@ void ewi_ui_draw(ewi_fb *fb, const ewi_menu *m, const ewi_settings *s, const ewi
     ewi_fb_text(fb, 0, 28, t, 2);
     ewi_fb_text(fb, 0, 56, "MENU next  UP/DN set", 1);
 }
+
+void ewi_ui_draw_diag(ewi_fb *fb, const ewi_diag *d)
+{
+    static const char *charge[] = {"idle", "CHG", "FAULT", "FAULT!"};
+    char t[24];
+    ewi_fb_clear(fb);
+    snprintf(t, sizeof t, "DIAG %s %s", d->usb ? "USB" : "", d->ble ? "BLE" : "");
+    ewi_fb_text(fb, 0, 0, t, 1);
+    // one 3x7 box per key, filled when pressed: K01-K12 (upper board), then K13-K22 (lower board)
+    ewi_fb_text(fb, 0, 10, "UP", 1), ewi_fb_text(fb, 0, 19, "LO", 1);
+    for (int k = 1; k <= 22; k++) {
+        const int x = 16 + (k <= 12 ? k - 1 : k - 13) * 5, y = k <= 12 ? 10 : 19;
+        const bool on = d->keys >> (k - 1) & 1;
+        if (on) fill(fb, x, y, 3, 7);
+        else fill(fb, x, y, 3, 1), fill(fb, x, y + 6, 3, 1), fill(fb, x, y, 1, 7), fill(fb, x + 2, y, 1, 7);
+    }
+    snprintf(t, sizeof t, "Breath %6.0f Pa", d->breath_pa);
+    ewi_fb_text(fb, 0, 29, t, 1);
+    snprintf(t, sizeof t, "Bite   %6d", d->bite);
+    ewi_fb_text(fb, 0, 38, t, 1);
+    snprintf(t, sizeof t, "Cell %5d mV %s", d->cell_mv, charge[d->charge & 3]);
+    ewi_fb_text(fb, 0, 47, t, 1);
+    ewi_fb_text(fb, 0, 56, "UP+DOWN 1 s: exit", 1);
+}

@@ -63,3 +63,15 @@ typedef struct {
 } ewi_ui_status;
 
 void ewi_ui_draw(ewi_fb *fb, const ewi_menu *m, const ewi_settings *s, const ewi_ui_status *st);
+
+// Bring-up diagnostics screen (docs/bringup.md): raw sensor and power readings.
+typedef struct {
+    uint32_t keys;    // pressed-key mask, bit k-1 = key k
+    float breath_pa;  // after the power-on zero
+    int bite;         // ADC counts, 0-4095
+    int cell_mv;
+    int charge;       // EWI_CHG_*
+    bool usb, ble;
+} ewi_diag;
+
+void ewi_ui_draw_diag(ewi_fb *fb, const ewi_diag *d);

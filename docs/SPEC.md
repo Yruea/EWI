@@ -82,6 +82,7 @@ Legend: **D** = decided by Shane. **T** = target from research, change if measur
 | V3 | Analog front end (if any) | ngspice in KiCad, Monte Carlo |
 | V4 | R6, R7 | Measure end-to-end latency on hardware and publish it. Tooling ready, computer only: latency-test firmware (`CONFIG_EWI_LATENCY_TEST`) and `firmware/tools/latency.py`. Budget from the code and datasheets: 3.0-6.0 ms breath onset and 5.6-7.6 ms fingering change to headphones, 0.5-3.5 ms and 3.1-5.1 ms to a USB host (`firmware/README.md`, Latency). Measured values wait for an assembled board |
 | V5 | R11 | Battery rundown test |
+| V6 | All | Board bring-up: `docs/bringup.md`, power-up to latency in 9 stages, with a diagnostics screen in the firmware (UP + DOWN 1 s) for raw key, breath, bite and cell readings |
 
 ## 7. Open questions
 

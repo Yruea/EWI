@@ -15,6 +15,7 @@ static const char *TAG = "ui";
 
 ewi_settings settings;
 ewi_ui_status ui_status = {.note = -1, .battery = -1};
+ewi_diag ui_diag;
 
 static esp_lcd_panel_handle_t panel;
 
@@ -64,11 +65,19 @@ static void ui_task(void *arg)
     ewi_menu menu = {.item = -1};
     int held[3] = {0};  // ms each button has been down; a press counts after 20 ms
     int since_draw = 0;
+    bool diag = false, combo_used = false;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(10));
         bool save = ewi_menu_tick(&menu, 10);
-        for (int b = 0; b < 3; b++) {
-            held[b] = gpio_get_level(pins[b]) ? 0 : held[b] + 10;
+        for (int b = 0; b < 3; b++) held[b] = gpio_get_level(pins[b]) ? 0 : held[b] + 10;
+        // UP + DOWN held 1 s on the home screen opens or closes the diagnostics screen (docs/bringup.md)
+        if (held[EWI_BTN_UP] >= 1000 && held[EWI_BTN_DOWN] >= 1000 && !combo_used && menu.item < 0) {
+            diag = !diag;
+            combo_used = true;
+            since_draw = 100;
+        }
+        if (!held[EWI_BTN_UP] && !held[EWI_BTN_DOWN]) combo_used = false;
+        for (int b = 0; b < 3 && !diag; b++) {
             // UP and DOWN repeat every 150 ms after a 500 ms hold
             const bool repeat = b != EWI_BTN_MENU && held[b] >= 500 && (held[b] - 500) % 150 == 0;
             if (held[b] == 20 || repeat) {
@@ -77,10 +86,13 @@ static void ui_task(void *arg)
             }
         }
         if (save) settings_save();
-        gpio_set_level(PIN_LED, ewi_led_on(ui_status.charge, ui_status.battery, (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS)));
+        const uint32_t ms = xTaskGetTickCount() * portTICK_PERIOD_MS;
+        // on for the first 0.5 s: a sign of life before the OLED is known to work
+        gpio_set_level(PIN_LED, ms < 500 || ewi_led_on(ui_status.charge, ui_status.battery, ms));
         if ((since_draw += 10) >= 100) {  // 10 frames a second; one frame is 1 KB, 25 ms on the bus
             since_draw = 0;
-            ewi_ui_draw(&fb, &menu, &settings, &ui_status);
+            if (diag) ewi_ui_draw_diag(&fb, &ui_diag);
+            else ewi_ui_draw(&fb, &menu, &settings, &ui_status);
             esp_lcd_panel_draw_bitmap(panel, 0, 0, 128, 64, fb.px);
         }
     }

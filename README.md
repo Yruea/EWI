@@ -81,7 +81,7 @@ The model, its caveats and the rerun command live in [`sim/`](sim/README.md).
 firmware/   ESP32 source code
 hardware/   schematic and PCB files (or PDF exports)
 media/      photos, demo video links
-docs/       notes, measurements, diagrams
+docs/       notes, measurements, diagrams, bring-up checklist (bringup.md)
 sim/        breath signal chain simulation
 ```
 

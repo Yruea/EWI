@@ -49,6 +49,10 @@ The EWI advertises as **Echelis EWI** with the standard BLE-MIDI service, so mac
 
 BLE latency is best effort (SPEC R7): up to one connection interval plus the 7.5 ms batching. Measure it on hardware (SPEC V4).
 
+## Diagnostics screen
+
+Hold UP + DOWN for 1 s on the home screen to show the raw readings: a box per key (filled when pressed), breath in Pa after the power-on zero, bite in ADC counts, the cell in mV and the charger state. The same again goes back. For board bring-up (`docs/bringup.md`). The status LED also lights for the first 0.5 s after boot, a sign of life before the OLED is known to work.
+
 ## OLED and menu
 
 The home screen shows USB and BLE when a host is connected, the MIDI channel, the battery (with CHG while charging, or FAULT), the note playing in large type, and a breath bar.

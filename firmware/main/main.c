@@ -73,7 +73,8 @@ static void control_task(void *arg)
 
         uint8_t raw[4];
         keys_read(raw);
-        int fingered = ewi_fingering_note(ewi_keys_from_chain(raw));
+        const uint32_t keys = ewi_keys_from_chain(raw);
+        int fingered = ewi_fingering_note(keys);
         if (fingered >= 0) note = fingered + set.transpose;
 
         breath_read_pa(&pa);  // keeps the last good value on a stale or missed reading
@@ -108,6 +109,8 @@ static void control_task(void *arg)
         }
         ui_status = (ewi_ui_status){.note = voice.note, .breath = breath, .usb = usb_connected(), .ble = ble_connected(),
                                     .battery = battery, .charge = charge};
+        ui_diag = (ewi_diag){.keys = keys, .breath_pa = pa - breath_zero, .bite = (int)(bite_read() * 4095.0f),
+                             .cell_mv = (int)cell_mv, .charge = charge, .usb = ui_status.usb, .ble = ui_status.ble};
     }
 }
 
