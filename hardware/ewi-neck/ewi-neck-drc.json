@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-16T02:03:16",
+    "date": "2026-12-16T19:16:03",
     "ignored_checks": [
         {
             "description": "Footprint has no courtyard defined",
@@ -34,6 +34,21 @@
     "unconnected_items": [],
     "violations": [
         {
+            "description": "The current configuration does not include the footprint library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C3",
+                    "pos": {
+                        "x": 7.965,
+                        "y": 44.155
+                    },
+                    "uuid": "1fc049a1-0e7d-4150-98b5-9c4415bed8ef"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
             "description": "The current configuration does not include the footprint library 'Connector_JST'",
             "items": [
                 {
@@ -42,7 +57,22 @@
                         "x": 13.0,
                         "y": 48.675
                     },
-                    "uuid": "52ee8c8f-7602-4fa5-a0fd-026fe1e824d6"
+                    "uuid": "42a8a0dd-b5d5-4df3-b7c9-ff80acbea365"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Capacitor_SMD'",
+            "items": [
+                {
+                    "description": "Footprint C4",
+                    "pos": {
+                        "x": 10.275,
+                        "y": 44.155
+                    },
+                    "uuid": "7af6d537-f9d0-41b5-a16c-c2fc723062fc"
                 }
             ],
             "severity": "warning",
@@ -55,9 +85,9 @@
                     "description": "Footprint C1",
                     "pos": {
                         "x": 1.955,
-                        "y": 43.505
+                        "y": 44.155
                     },
-                    "uuid": "702171e5-5cfb-45c3-a256-11c22a947cdf"
+                    "uuid": "85c45a06-e95b-4439-95e1-6871eefac19c"
                 }
             ],
             "severity": "warning",
@@ -70,39 +100,9 @@
                     "description": "Footprint C2",
                     "pos": {
                         "x": 4.835,
-                        "y": 43.775
+                        "y": 44.425
                     },
-                    "uuid": "8799a6ce-aa23-405c-ac87-947434d0863a"
-                }
-            ],
-            "severity": "warning",
-            "type": "lib_footprint_issues"
-        },
-        {
-            "description": "The current configuration does not include the footprint library 'Capacitor_SMD'",
-            "items": [
-                {
-                    "description": "Footprint C4",
-                    "pos": {
-                        "x": 10.025,
-                        "y": 43.505
-                    },
-                    "uuid": "91674fdd-54c6-4ac5-904d-55a2f84c2179"
-                }
-            ],
-            "severity": "warning",
-            "type": "lib_footprint_issues"
-        },
-        {
-            "description": "The current configuration does not include the footprint library 'Capacitor_SMD'",
-            "items": [
-                {
-                    "description": "Footprint C3",
-                    "pos": {
-                        "x": 7.715,
-                        "y": 43.505
-                    },
-                    "uuid": "9f754a0f-b221-4713-b872-1d013e112fe7"
+                    "uuid": "a0d6aa9b-fe65-4a44-bfcb-b06bfbc65eaf"
                 }
             ],
             "severity": "warning",
@@ -112,66 +112,66 @@
             "description": "Silkscreen clearance",
             "items": [
                 {
-                    "description": "Reference field of U2",
+                    "description": "Segment of U2 on F.Silkscreen",
                     "pos": {
-                        "x": 13.0,
-                        "y": 43.61
+                        "x": 19.16,
+                        "y": 42.53
                     },
-                    "uuid": "a3fab40d-b0e7-4dc7-bebd-28cceeb1efae"
+                    "uuid": "0fcc69c9-02e3-41e4-bb8c-162fef01aa92"
                 },
+                {
+                    "description": "Reference field of C3",
+                    "pos": {
+                        "x": 7.965,
+                        "y": 42.995
+                    },
+                    "uuid": "2a415fb3-4f88-4080-8cc7-a39bf4d9ee26"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Segment of U2 on F.Silkscreen",
+                    "pos": {
+                        "x": 19.16,
+                        "y": 42.53
+                    },
+                    "uuid": "0fcc69c9-02e3-41e4-bb8c-162fef01aa92"
+                },
+                {
+                    "description": "Reference field of C4",
+                    "pos": {
+                        "x": 10.275,
+                        "y": 42.995
+                    },
+                    "uuid": "905aecec-9fa5-47d9-98bb-78a6826f9122"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
                 {
                     "description": "Reference field of J1",
                     "pos": {
                         "x": 13.0,
                         "y": 44.695
                     },
-                    "uuid": "efa4ab35-b173-4a19-a4fd-017ce2d8279c"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_overlap"
-        },
-        {
-            "description": "Silkscreen clearance",
-            "items": [
-                {
-                    "description": "Reference field of C4",
-                    "pos": {
-                        "x": 10.025,
-                        "y": 42.345
-                    },
-                    "uuid": "8cf2f6cd-3f5b-48dc-902e-ae6d640ca46f"
+                    "uuid": "30a5a7a4-e840-4153-911f-b707e2194a49"
                 },
                 {
-                    "description": "Segment of U2 on F.Silkscreen",
+                    "description": "Reference field of U2",
                     "pos": {
-                        "x": 19.16,
-                        "y": 42.53
+                        "x": 13.0,
+                        "y": 43.61
                     },
-                    "uuid": "c4c8a03d-0fa1-4e3d-a8d2-a72807b17a80"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_overlap"
-        },
-        {
-            "description": "Silkscreen clearance",
-            "items": [
-                {
-                    "description": "Reference field of C3",
-                    "pos": {
-                        "x": 7.715,
-                        "y": 42.345
-                    },
-                    "uuid": "18eb4be7-86fe-437b-a7a7-b3ea8d857527"
-                },
-                {
-                    "description": "Segment of U2 on F.Silkscreen",
-                    "pos": {
-                        "x": 19.16,
-                        "y": 42.53
-                    },
-                    "uuid": "c4c8a03d-0fa1-4e3d-a8d2-a72807b17a80"
+                    "uuid": "7cbf5ba4-7e08-49b4-a267-0f331dc092e3"
                 }
             ],
             "severity": "warning",

@@ -4,8 +4,8 @@ Run with KiCad's own Python (it has pcbnew):
     "C:/Users/Shane/AppData/Local/Programs/KiCad/10.0/bin/python.exe" hardware/gen_pcb.py [board ...]
 Needs Java and hardware/.tools/freerouting-2.6.0.jar (or FREEROUTING_JAR). Run gen_schematics.py first.
 
-Rev 0.1 placement is a first pass from this file's coordinates: parts are grouped by function and
-packed into regions. Decoupling and audio placement still want a hand review in KiCad.
+ICs and connectors sit at fixed coordinates; each decoupling cap is placed against its pin;
+leftover passives are packed into regions. Silkscreen still wants a hand tidy in KiCad.
 The key boards wait for key positions measured on a real alto (SPEC M4).
 """
 import json
@@ -36,27 +36,42 @@ BOARDS = {
         size=(32, 110), layers=4,
         planes={"In1.Cu": "GND"},  # In2 routes signals: with a +3V3 plane too, 2 layers were not enough at full width
         # ref: (x, y, faces) — faces = board edge the part opens to, or an angle in degrees
+        keepout=[(0, 0, 32, 6)],                    # beside the ESP32 antenna
         fixed={
-            "U5": (16, 10.6, 0),                    # antenna at the top edge, keepout above y 5.4
+            "U5": (16, 10.6, 0),                    # antenna at the top edge
             "J7": (5.2, None, "bottom"), "J1": (16, None, "bottom"), "J8": (26.8, None, "bottom"),
             "J5": (None, 27, "left"), "J6": (None, 27, "right"),
             "J4": (None, 40, "left"), "J3": (None, 40, "right"),
             "J2": (None, 62, "left"), "SW1": (None, 62, "right"),
+            "SW2": (11.2, 25.4, 0), "SW3": (20.6, 25.4, 0), "SW4": (11.2, 31.9, 0),
+            "Q1": (21, 32, 0), "U3": (14, 40, 0), "U4": (20, 47, 0),  # SYS stays short; quiet A3V3 runs to the audio
+            "U2": (16, 58, 0),                      # charger beside the battery connector J2
+            # audio at the bottom, ~50 mm from the ESP32: DAC, then the amp above the jacks
+            "U6": (20, 74, 0), "U7": (16, 86, 0),
         },
-        # (x0, y0, x1, y1): refs packed left to right, top to bottom
+        # cap or resistor: (part, pad) it sits against, placed outside that pad's side of the part
+        near={
+            "C9": ("U5", "3"), "C10": ("U5", "3"), "C11": ("U5", "45"), "C12": ("U5", "5"),
+            "R18": ("Q1", "1"),
+            "C5": ("U3", "1"), "R9": ("U3", "3"), "C6": ("U3", "5"),
+            "C3": ("U2", "2"), "C2": ("U2", "1"), "C1": ("U2", "10"), "R3": ("U2", "7"), "R4": ("U2", "8"),
+            "C7": ("U4", "1"), "C8": ("U4", "5"),
+            "C17": ("U6", "1"), "C13": ("U6", "2"), "C14": ("U6", "5"), "C26": ("U6", "8"),
+            "C18": ("U6", "20"), "C15": ("U6", "18"), "R19": ("U6", "17"),
+            "C20": ("U7", "1"), "C22": ("U7", "4"), "C25": ("U7", "8"), "C24": ("U7", "12"), "C23": ("U7", "11"),
+            "C16": ("U7", "14"),
+        },
+        # (x0, y0, x1, y1): refs packed left to right, top to bottom, around parts already placed
         regions=[
-            ((0.3, 6, 8, 21), ["C9", "C10", "R10", "C11", "R11", "R12", "D1"]),
-            ((24, 6, 31.7, 21), ["R13", "R14", "R15", "R16", "R17", "C12"]),
-            ((6.8, 21.5, 25.2, 34.5), ["SW2", "SW3", "SW4", "Q1", "R18"]),
-            ((6.8, 35, 25.2, 46), ["U3", "C5", "C6", "U4", "C7", "C8", "R9"]),
-            # charger beside the battery connector J2, spaced out so BAT and SYS route at full width
-            ((11, 48, 25.2, 67), ["U2", "C3", "C2", "R3", "R4", "R5", "R6", "R7", "R8", "C4"], 1.0),
-            ((0.3, 68, 31.7, 94.5), ["U6", "C13", "C14", "C15", "C16", "C17", "C18", "R19", "C19", "C20", "C21", "C22",
-                                   "U7", "C23", "C24", "C25", "C26", "U1", "R1", "R2", "C1", "R20", "R21"]),
+            ((0.3, 6, 8, 21), ["R10", "R11", "R12", "D1"]),
+            ((24, 6, 31.7, 21), ["R13", "R14", "R15", "R16", "R17"]),
+            ((10.6, 61.8, 25.2, 67), ["R5", "R6", "R7", "R8", "C4"]),
+            ((10, 78.5, 24, 83.5), ["C19", "C21"]),
+            ((10.5, 90, 21.5, 100), ["U1", "R1", "R2"]),
+            ((21, 88, 31.7, 95), ["R20", "R21"]),
         ],
-        # charger power pins out to their far ends, 0.3 mm on B.Cu (BAT up to 300 mA, VBUS up to 500 mA)
-        hand=[("BAT", ("U2", "2"), ("J2", "1"), 1.2, 0.15, 0.3),
-              ("VBUS", ("U2", "10"), ("C1", "1"), 1.2, 0.15, 0.3, -1.5)]),
+        # C3's GND pad sits between its BAT pad and J2: take BAT to the battery at 0.3 mm on B.Cu
+        hand=[("BAT", ("C3", "1"), ("J2", "1"), 0.6, 0.3, 0.3, 1.0)]),
     "ewi-neck": dict(
         size=(26, 52), layers=2, planes={"B.Cu": "GND"},
         fixed={"U1": (13, None, "top"), "U2": (13, 33, "top"), "J1": (13, None, "bottom")},
@@ -176,6 +191,57 @@ def build(name, cfg):
             move_to(fp, x, y)
         placed.add(ref)
 
+    def box(fp):
+        """Occupied area (x0, y0, x1, y1) mm: the courtyard, or for a module whose courtyard
+        includes its antenna keepout (wider than the board), its pads plus 0.5 mm."""
+        c = crt(fp)
+        if c.GetWidth() > MM(W):
+            c = fp.Pads()[0].GetBoundingBox()
+            for p in fp.Pads():
+                c.Merge(p.GetBoundingBox())
+            c.Inflate(MM(0.5))
+        return [pcbnew.ToMM(v) for v in (c.GetLeft(), c.GetTop(), c.GetRight(), c.GetBottom())]
+
+    def free(ref, gap):
+        x0, y0, x1, y1 = box(fps[ref])
+        if x0 < 0.3 or y0 < 0.3 or x1 > W - 0.3 or y1 > H - 0.3:
+            return False
+        return not any(x0 < o[2] + gap and o[0] < x1 + gap and y0 < o[3] + gap and o[1] < y1 + gap
+                       for o in [box(fps[r]) for r in placed if r != ref] + cfg.get("keepout", []))
+
+    for ref, (ic, num) in cfg.get("near", {}).items():
+        fp, pad = fps[ref], fps[ic].FindPadByNumber(num)
+        x0, y0, x1, y1 = box(fps[ic])
+        px, py = pcbnew.ToMM(pad.GetPosition().x), pcbnew.ToMM(pad.GetPosition().y)
+        pw, ph = pcbnew.ToMM(pad.GetBoundingBox().GetWidth()), pcbnew.ToMM(pad.GetBoundingBox().GetHeight())
+        if pw > 1.2 * ph:  # a long pad points out of its pin row
+            nx, ny = (1 if px > (x0 + x1) / 2 else -1), 0
+        elif ph > 1.2 * pw:
+            nx, ny = 0, (1 if py > (y0 + y1) / 2 else -1)
+        else:  # square pad: the part's edge nearest it
+            side = {(-1, 0): px - x0, (1, 0): x1 - px, (0, -1): py - y0, (0, 1): y1 - py}
+            nx, ny = min(side, key=side.get)
+        for ang in ((0, 180) if nx else (90, 270)):  # pads in line with the way out, shared-net pad toward the IC
+            fp.SetOrientationDegrees(ang); move_to(fp, px + nx * 5, py + ny * 5)
+            near_pad = min(fp.Pads(), key=lambda p: (p.GetPosition() - pad.GetPosition()).EuclideanNorm())
+            if near_pad.GetNetCode() == pad.GetNetCode():
+                break
+        c = crt(fp); w, h = pcbnew.ToMM(c.GetWidth()), pcbnew.ToMM(c.GetHeight())
+        ok = False
+        for out in (0.1, 0.6, 1.1):  # then slide along the edge, nearest spot first
+            for s in [0] + [k * sg * 0.25 for k in range(1, 25) for sg in (1, -1)]:
+                cx = (x1 + out + w / 2 if nx > 0 else x0 - out - w / 2) if nx else px + s
+                cy = (y1 + out + h / 2 if ny > 0 else y0 - out - h / 2) if ny else py + s
+                move_to(fp, cx, cy)
+                if free(ref, 0.1):
+                    ok = True
+                    break
+            if ok:
+                break
+        if not ok:
+            sys.exit(f"{name}: no room for {ref} beside {ic} pad {num}")
+        placed.add(ref)
+
     for (x0, y0, x1, y1), refs, *opt in cfg["regions"]:
         gap = opt[0] if opt else GAP
         cx, cy, row_h = x0, y0, 0
@@ -184,11 +250,16 @@ def build(name, cfg):
             c = crt(fp); w, h = pcbnew.ToMM(c.GetWidth()), pcbnew.ToMM(c.GetHeight())
             if w > h and w > (x1 - x0):  # too wide for the region: stand it up
                 fp.SetOrientationDegrees(90); w, h = h, w
-            if cx + w > x1 + 1e-6:
-                cx, cy, row_h = x0, cy + row_h + gap, 0
-            if cy + h > y1 + 1e-6:
-                sys.exit(f"{name}: region {x0, y0, x1, y1} full at {ref}")
-            move_to(fp, cx + w / 2, cy + h / 2)
+            while True:  # step right past anything already placed there
+                if cx + w > x1 + 1e-6:
+                    cx, cy, row_h = x0, cy + row_h + gap, 0
+                if cy + h > y1 + 1e-6:
+                    inside = [r for r in placed if (lambda o: o[0] < x1 and x0 < o[2] and o[1] < y1 and y0 < o[3])(box(fps[r]))]
+                    sys.exit(f"{name}: region {x0, y0, x1, y1} full at {ref}; already there: {sorted(inside)}")
+                move_to(fp, cx + w / 2, cy + h / 2)
+                if free(ref, gap):
+                    break
+                cx += 0.25; row_h = max(row_h, 0.25)
             cx += w + gap; row_h = max(row_h, h)
             placed.add(ref)
     missing = set(fps) - placed
@@ -317,14 +388,28 @@ def drc(path):
             and t.GetWidth() < b.GetDesignSettings().m_NetSettings.GetNetClassByName("Power").GetTrackWidth()
             and t.GetLength() > MM(1.5)]
     print(f"{path.stem}: thin power runs over 1.5 mm: {thin or 'none'}")
-    return v, u, s
+    real = [x for x in v + s if not x["type"].startswith("silk_") and x["type"] != "lib_footprint_issues"]
+    return 100 * len(u) + 10 * len(real) + len(thin)  # 0 = clean apart from silkscreen
 
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(BOARDS)
+    # Freerouting's optimizer is multi-threaded, so each run differs: keep the best of a few
+    place_only = "--place-only" in os.environ.get("EWI_PCB", "")
+    tries = 1 if place_only else int(os.environ.get("EWI_TRIES", 5))
     for n in names:
-        p = build(n, BOARDS[n])
-        if "--place-only" not in os.environ.get("EWI_PCB", ""):
-            route(p, BOARDS[n])
-            widen_power(p)
-        drc(p)
+        best = None
+        for i in range(tries):
+            p = build(n, BOARDS[n])
+            if not place_only:
+                route(p, BOARDS[n])
+                widen_power(p)
+            score = drc(p)
+            if best is None or score < best[0]:
+                best = (score, p.read_bytes())
+            if score == 0:
+                break
+        if score != best[0]:
+            p.write_bytes(best[1])
+            print(f"{n}: kept the try scoring {best[0]}")
+            drc(p)

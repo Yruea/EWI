@@ -41,7 +41,7 @@ The drawing style is label-based: every pin has a short wire and a net label, so
 
 ## PCBs (layout rev 0.1)
 
-[`gen_pcb.py`](gen_pcb.py) builds each board from its schematic: outline, stackup, placement by functional region, Freerouting autoroute, ground planes, then KiCad DRC with schematic parity. Run it with KiCad's Python; it needs Java and Freerouting 2.6.0 in `hardware/.tools/` (not committed):
+[`gen_pcb.py`](gen_pcb.py) builds each board from its schematic: outline, stackup, placement, Freerouting autoroute, ground planes, then KiCad DRC with schematic parity. Run it with KiCad's Python; it needs Java and Freerouting 2.6.0 in `hardware/.tools/` (not committed):
 
 ```
 "C:/Users/Shane/AppData/Local/Programs/KiCad/10.0/bin/python.exe" hardware/gen_pcb.py ewi-main ewi-neck
@@ -55,8 +55,11 @@ The drawing style is label-based: every pin has a short wire and a net label, so
 The remaining DRC findings are silkscreen overlaps and library-table warnings from the local KiCad setup.
 
 - Main board is 32 mm wide, not 30: USB-C and two PJ320D jacks need about 31 mm across the bottom edge.
-- Tracks: signals 0.15 mm, power 0.3 mm (500 mA input, 300 mA charge). Every power net is 0.3 mm except 1.2 mm escapes at 0.2 mm where BAT and VBUS leave the BQ25185's 0.4 mm pitch pins.
-- BAT and VBUS are drawn by the script before autorouting (`hand` in `BOARDS`): a short escape from the charger pin to a via, 0.3 mm on B.Cu, and a via at the far end. Freerouting's necked retry otherwise routes any power connection that starts at a fine-pitch pin entirely at 0.15 mm. After routing, `widen_power` widens the remaining thin power segments as far as DRC allows, and the run reports any power track under 0.3 mm that is longer than 1.5 mm.
+- Placement: ICs and connectors have fixed coordinates (`fixed`). Each decoupling capacitor and pin resistor is placed against its pin (`near`): outside the pin's side of the part, nearest free spot first. All 28 sit within 3.8 mm of their pin, most within 2 mm. Leftover passives are packed into regions around them.
+- Audio (DAC, amplifier) sits at the bottom by the jacks, about 50 mm from the ESP32. The A3V3 LDO sits by the 3V3 LDO, so the charger's SYS rail stays short and only the quiet A3V3 output runs down to the audio parts.
+- Tracks: signals 0.15 mm, power 0.3 mm (500 mA input, 300 mA charge). Every power track is 0.3 mm except escapes under 1 mm at the BQ25185's 0.4 mm pitch pins.
+- Freerouting's necked retry routes a whole power connection at 0.15 mm when one end is a fine-pitch pin. A cap right at the pin keeps that connection short. BAT from C3 to the battery connector is drawn by the script on B.Cu (`hand`), because C3's GND pad sits in the direct path. After routing, `widen_power` widens leftover thin power segments as far as DRC allows. The run reports any power track under 0.3 mm that is longer than 1.5 mm.
+- Freerouting's optimizer is multi-threaded, so each run gives a different board. The script routes up to 5 times (`EWI_TRIES`) and keeps the first clean try, or the best one.
 - Freerouting router settings only take effect as environment variables (`FREEROUTING__ROUTER__...`); it ignores the command-line forms.
 - Antenna end of the ESP32 module sits at the top board edge. The footprint's keepout keeps all copper out above it.
 - PJ320D jacks are 4-pole. A TRS plug's sleeve touches both R2 and S, so both connect to GND in the schematic.
@@ -64,7 +67,7 @@ The remaining DRC findings are silkscreen overlaps and library-table warnings fr
 
 ### To fix by hand before ordering
 
-- Placement is a first pass. Move decoupling capacitors next to their pins, keep the DAC and amplifier away from the ESP32, and tidy silkscreen.
+- Tidy silkscreen: reference labels overlap each other and pads.
 
 ## Changes from the block diagram
 
