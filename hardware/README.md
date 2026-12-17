@@ -66,6 +66,25 @@ The only remaining DRC findings are library-table warnings from the local KiCad 
 - PJ320D jacks are 4-pole. A TRS plug's sleeve touches both R2 and S, so both connect to GND in the schematic.
 - Key boards wait for key positions measured on a real alto (SPEC M4).
 
+## JLCPCB order files
+
+[`gen_jlc.py`](gen_jlc.py) writes the order files for each routed board to [`jlcpcb/`](jlcpcb/). Run it with KiCad's Python after `gen_pcb.py`:
+
+```
+"C:/Users/Shane/AppData/Local/Programs/KiCad/10.0/bin/python.exe" hardware/gen_jlc.py
+```
+
+| File | Contents |
+|---|---|
+| `<board>-gerbers.zip` | Copper, mask, paste, silkscreen and outline gerbers (Protel extensions, no X2, mask subtracted from silk), with PTH and NPTH Excellon drill files in mm. Upload this to the PCB quote. |
+| `<board>-bom.csv` | `Comment, Designator, Footprint, LCSC Part #`, one line per value and footprint. |
+| `<board>-cpl.csv` | `Designator, Mid X, Mid Y, Layer, Rotation` in mm, only for parts in the BOM. |
+
+- Order the main board as 4 layers, 1.6 mm, and the neck board as 2 layers.
+- LCSC part numbers are filled in only for parts checked against the JLCPCB library: 10k 0402 (C25744), 100n 0402 (C1525) and the AP2112K-3.3 (C51118). The other lines need matching in JLCPCB's BOM review, or adding to `LCSC` in `gen_jlc.py`.
+- The MS4525DO and MP3V5004GP on the neck board are likely not in the JLCPCB library and may need to be supplied by hand.
+- Rotations are KiCad's. Check every IC and connector in JLCPCB's placement preview: SOT-23, QFN and USB-C parts often need 90 or 180 degrees added.
+
 ### Before ordering
 
 - Look over the label positions in KiCad. A few labels in dense spots sit up to 4 mm from their part.
