@@ -2,11 +2,13 @@
 
 A breath-controlled instrument that plays like an alto saxophone and makes its own sound. You blow into a mouthpiece and finger 22 saxophone keys. An ESP32-S3 turns breath, bite and fingering into notes for a synth built into the instrument, and sends the same performance out as MIDI over USB, Bluetooth and a TRS jack.
 
+![The body in Autodesk Fusion: maroon shell, cream key deck, leather side pads, brass bell](media/ewi-turntable.gif)
+
 ![Main board, rev 0.2 (KiCad 3D render)](media/ewi-main-3d.png)
 
 **Status:** working instrument · demonstrated at Austin Straight Music · offered through Echelis Audio
 
-**This repository** documents the rebuild. That covers the requirements, the research behind them, a signal-chain simulation, four circuit boards (schematics, layouts and factory order files) and the firmware. The electronics design is complete and the firmware is written and tested in an emulator. The next step is the body in Autodesk Fusion. No rebuild board has been manufactured yet.
+**This repository** documents the rebuild. That covers the requirements, the research behind them, a signal-chain simulation, four circuit boards (schematics, layouts and factory order files) and the firmware. The electronics design is complete and the firmware is written and tested in an emulator. The body is modelled in Autodesk Fusion with working keywork and the four boards inside it ([cad](cad/README.md)). No rebuild board has been manufactured yet.
 
 | | |
 |---|---|
@@ -205,7 +207,8 @@ Details, build and test commands: [firmware README](firmware/README.md).
 - [x] Breath signal-chain simulation
 - [x] Block diagram, schematics, PCB layouts (rev 0.2), JLCPCB order files and review
 - [x] Firmware: control loop, synth, USB/BLE/TRS MIDI, menu, battery, latency test, diagnostics
-- [ ] **Body in Autodesk Fusion**: sax-shaped body in 2-3 printed sections, keywork, mouthpiece
+- [x] Body in Autodesk Fusion: printed sections with spigot joints, 22 working keys over the hall sensors, mouthpiece, boards and battery mounted ([cad](cad/README.md))
+- [ ] Breath and drain tubing in the mouthpiece and neck
 - [ ] Measure key positions on a real alto; move the key board sensors to match
 - [ ] Mounting holes once the body defines them; then order boards
 - [ ] Bring-up ([checklist](docs/bringup.md)), measured latency, battery rundown
@@ -219,7 +222,8 @@ research_notes/  the source notes behind the report
 sim/             breath signal-chain simulation (Python) and its results
 hardware/        schematic, PCB and order-file generators; the four KiCad projects; jlcpcb/ order files
 firmware/        ESP-IDF firmware, unit tests (QEMU), tools/latency.py
-media/           board renders
+cad/             Fusion body script (ewi_body.py) and board STEP files
+media/           board and body renders
 ```
 
 Where to start: [requirements](docs/SPEC.md) · [research report](reports/EWI%20hardware%20requirements%20and%20parts.md) · [block diagram](docs/block-diagram.md) · [hardware](hardware/README.md) · [firmware](firmware/README.md) · [simulation](sim/README.md) · [bring-up](docs/bringup.md)

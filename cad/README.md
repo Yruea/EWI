@@ -1,0 +1,83 @@
+# CAD
+
+`ewi_body.py` builds the instrument body in Autodesk Fusion. Run it from Fusion (Utilities > Scripts and
+Add-Ins) or through the Fusion MCP script runner with `EWI_REPO` set to the repository root. Each run makes
+a new design of about 1,300 timeline features, which takes 15 to 20 minutes. For small changes, edit the
+open design and copy the change into the script. Sizes, colours, key styles and lever positions are at the
+top of the script.
+
+![turntable](../media/ewi-turntable.gif)
+
+The form takes two ideas from existing instruments:
+- from the Roland Aerophone: a straight body with a raised key deck that tapers into the mouthpiece;
+- from the Yamaha YDS: a flared brass bell.
+
+The styling is our own, with no maker's details or marks.
+
+| Front | Back | Main keys | Side and pinky keys | Leather |
+|---|---|---|---|---|
+| ![front](../media/ewi-body-front.png) | ![back](../media/ewi-body-back.png) | ![keys](../media/ewi-body-keys.png) | ![pinky](../media/ewi-body-pinky.png) | ![leather](../media/ewi-body-leather.png) |
+
+## Body
+
+- **Shell.** Glossy maroon, lofted through superellipse cross-sections. It runs from 66 mm wide under the
+  right hand down to a 26 mm mouthpiece socket. Side wings flare out where the hands wrap round.
+- **Key deck.** A cream plate that stands 2.5 mm proud of the shell. It is up to 32 mm wide and runs
+  from the shoulder to the neck. "ECHELIS" is engraved 0.5 mm deep along its foot, with brass walls.
+- **Leather pads.** Quilted oxblood leather pads, 2 mm thick, sit on both wings between y = 100 and
+  330 mm. Cross grooves split them into 20 pads.
+- **Bell.** Polished brass with a rolled bead at the mouth. It is offset 9 mm toward the front, so the
+  ports exit through the shoulder behind it.
+- **Back.** The OLED window and three menu buttons sit under the right thumb. Above them are the right
+  thumb hook on two brass screws, the strap ring and a rubber rest for the left thumb.
+- **Mouthpiece.** Espresso, with a straight spigot into the socket. A brass ferrule sits at the neck.
+- **Size.** 663 mm overall with the mouthpiece (SPEC M1: 630-700 mm).
+- **Print sections.** The body is split into the bell (110 mm), the bottom (130 mm), the middle (135 mm)
+  and the top (230 mm). Each section is 250 mm or less (SPEC M5). The deck plate and shell split at the
+  same joints.
+- **Joints.** Each upper section carries an 8 mm spigot ring, 2 mm thick with 0.2 mm clearance, that
+  slides into the section below. Two brass pan screws pass through the back wall of each joint into bosses
+  on the spigot. The bell has its own spigot into the shoulder.
+
+## Keys
+
+There are 22 keys. Every key moves an N52 magnet (4 x 2 mm) over its hall sensor through a pocket in the
+shell. Each pocket leaves 0.8 mm of wall over the sensor, so the body stays sealed against condensate.
+Sensor positions come from `hardware/gen_pcb.py` `KEYS` and are still approximate (SPEC M4).
+
+- **Main keys (B, A, G, F, E, D, plus the smaller bis Bb and alt F#).** Plungers straight over the sensor.
+  Each has an espresso cap with a brass trim ring and an ivory pearl. A coil spring in the pocket lifts the
+  cap. A brass collar holds the cap's flange, which is the up stop. The cap's stem bottoming in the pocket
+  is the down stop. The magnet travels 2 mm.
+- **Levers (palm, side, pinky, octave keys).** Each touch pad sits where an alto player expects it
+  (`LEVERS` in the script). An arm reaches back over the sensor. The arm pivots on a nickel pin in a brass
+  hinge tube, held by brass pillars with ball caps. The magnet carrier drops through a raised turret into
+  the pocket. A spring under the carrier lifts the arm, and a rubber foot on the tail is the up stop.
+  Because levers carry the magnet, the key spacing follows the hand while the key boards stay as routed.
+  - The two pinky keys pivot beyond their pads, because their sensors are too close for two pivots
+    between them.
+  - The high F# side key hangs on one outer post, which keeps it clear of the alt F# key.
+- **Pinky roller.** A nickel roller on two brass brackets between low Eb and low C.
+
+## Inside
+
+- **Boards.** The four boards come from KiCad STEP files in `step/` (export with
+  `kicad-cli pcb export step --subst-models`).
+  - The key boards sit flat behind the front wall, with 3 mm between each hall sensor and the wall.
+  - Card guides on the shell walls hold each board edge in a 1.6 mm slot.
+  - The script asserts that every board clears the wall over its whole length.
+- **Main board.** It sits at the back with its parts facing backward. USB-C and the two 3.5 mm jacks
+  exit through the shoulder, with PHONES, USB-C and MIDI engraved beside them.
+- **Battery.** The 1S cell sits in a cradle in front of the main board: side walls, end stops and ribs to
+  the shell.
+- **Checks.** Fusion's interference check finds no clash between any board or the battery and the shell,
+  deck, keys or mouthpiece. It also finds no clash between the plunger keys and any lever. Lever-to-lever
+  clearance was checked only around the high F# key.
+
+## Not done yet
+
+- The mouthpiece's sensor and drain tubes. The tubing route is a sketch only.
+- The brass bead round the deck and the cream piping round the leather pads. The pipe along those edges
+  fails in Fusion on most edges, so the script skips those (one pad has its piping).
+- Magnet strength against the hall sensor's range (SPEC M13).
+- Key positions once the key boards are final (SPEC M4).

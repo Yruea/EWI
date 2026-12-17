@@ -1,0 +1,893 @@
+"""EWI body for Autodesk Fusion: two-tone shell, leather side pads, working sax-style keywork, boards inside.
+
+Form: a straight body like a Roland Aerophone (flat-fronted, tapered, keys on the front face, mouthpiece in
+line at the top) ending in a flared bell like a Yamaha YDS. Our own styling: maroon chassis, cream key deck
+with a brass edge, oxblood leather side pads with cream piping, espresso keys with brass and ivory.
+
+Keys work like a sax's: every key moves a magnet over its hall sensor on the key board, through a pocket
+that leaves 0.8 mm of wall over the sensor (the body stays sealed against condensate).
+- Main keys (B A G F E D, bis, alt F#) are plungers straight over their sensor: a brass retaining collar
+  holds the cap's flange (up stop), a coil spring in the pocket lifts it, the carrier bottoming in the
+  pocket is the down stop.
+- Every other key is a lever. Its touch pad sits where an alto player expects it (LEVERS below), which
+  can be well away from the sensor; the arm reaches back over the sensor and pivots on a pin between two
+  pillars just beyond it. A spring in the pocket lifts the arm; a rubber foot on the tail is the up stop.
+  So key spacing is free to follow the hand while the key boards stay as routed.
+
+Run in Fusion: Utilities > Scripts and Add-Ins > + (this file), or through the Fusion MCP script runner
+with EWI_REPO set to the repository root. It creates a new design each time (about five minutes).
+Sizes live in P below. Sensor positions come from hardware/gen_pcb.py (KEYS).
+
+Frame (mm): Y is the instrument axis, up toward the mouthpiece; Y = 0 is the body's bottom shoulder and the
+bell hangs below it. +Z is the front (key deck). X matches the key boards' KiCad X. Body cross-sections are
+superellipses |x/a|^n + |z/b|^n = 1. Keys are built at the origin in their own frame (out of the surface =
++Z, toward the touch pad = +Y) and moved onto the body.
+"""
+import ast
+import math
+import os
+from pathlib import Path
+
+import adsk.core
+import adsk.fusion
+
+REPO = Path(os.environ.get("EWI_REPO") or Path(globals().get("__file__", ".")).resolve().parents[1])
+
+P = dict(  # mm
+    wall=2.5,             # MJF PA12: 1.0 minimum, 1.5+ near fasteners (research notes, section 4)
+    # core body cross-sections, bottom to top: (y, width, depth, superellipse n). The upper key board
+    # reaches 26 mm left of the key line, which keeps the body wide up to y = 410.
+    sections=((0, 56, 52, 3.0), (60, 62, 52, 3.5), (200, 66, 50, 4.5), (330, 64, 48, 4.5),
+              (410, 62, 44, 4.5), (450, 42, 34, 3.0), (478, 30, 28, 2.5), (495, 26, 24, 2.0)),
+    # side wings below the deck, where the hands wrap round: (y, width, depth); centred at wing_z
+    wings=((40, 50, 20), (100, 78, 24), (250, 84, 24), (330, 76, 22), (375, 50, 18)),
+    wing_z=-4.0, wing_n=3.0,
+    # cream key deck: a plate standing deck_t proud of the maroon shell, half-width by height (y, half-width)
+    deck=((15, 8), (40, 14), (120, 16), (260, 16), (300, 15), (400, 15), (450, 12), (478, 10), (488, 8)),
+    deck_t=2.5,
+    leather=dict(x=30.0, y=(100.0, 330.0), z=(-16.0, 5.0), t=2.0, pitch=23.0, groove=1.2),
+    bell_z=9.0,           # bell axis sits toward the front, leaving the back of the shoulder for the ports
+    bell_neck_r=15.0, bell_mid_y=-60.0, bell_mid_r=19.0, bell_len=110.0, bell_mouth_r=45.0,
+    lower_top=250.0,      # key boards: top edge, Y
+    upper_top=392.0,
+    neck_board_top=455.0,
+    key_clear=3.0,        # gap between a hall sensor and the inner wall
+    part_h=1.2,           # SOT-23 hall sensor height above the board
+    main_z=-10.0,         # main board's bare face, Z; its parts face the back
+    main_bottom=3.5,      # main board's connector edge, Y (just above the shoulder wall)
+    split_y=(0.0, 130.0, 265.0),  # joints: bell | bottom | middle | top; each 250 mm or less (SPEC M5)
+    spigot=8.0,           # joint spigot length into the section below
+    oled=dict(y=124.0, w=26.0, h=16.0, buttons_y=104.0),  # on the back, under the right thumb
+    thumb_rest_y=200.0, strap_ring_y=318.0,
+    battery=(50.0, 34.0, 10.0),  # 103450-size 1S 2000 mAh cell, L x W x T
+    battery_y=20.0,
+    # keys
+    pocket_floor=0.8,            # wall left over each sensor at the bottom of a key pocket
+    plunger_travel=2.0, lever_travel=1.5,  # magnet travel; lever touch travel is longer by the arm ratio
+    magnet=(4.0, 2.0),    # N52 disc, diameter x height (SPEC M13: confirm against the hall sensor's range)
+    pivot=6.0,            # lever pivot distance beyond the sensor
+    turret=(4.8, 4.0),    # raised boss round a lever key's pocket: radius, height
+)
+
+COLOURS = {  # name: (Fusion library appearance, RGB tint or None)
+    "Chassis maroon": ("Plastic - Glossy (Red)", (92, 22, 34)),
+    "Deck cream": ("Plastic - Matte (White)", (233, 222, 200)),
+    "Leather oxblood": ("Leather - Weathered", (74, 18, 24)),
+    "Key espresso": ("Plastic - Glossy (Black)", (42, 27, 22)),
+    "Pearl ivory": ("Plastic - Glossy (White)", (246, 239, 226)),
+    "Brass": ("Brass - Polished", None),
+    "Nickel": ("Nickel - Satin", None),
+    "Rubber": ("Rubber - Soft", None),
+    "Glass": ("Plastic - Glossy (Black)", None),
+}
+
+PEARL = ("B (LH1)", "A (LH2)", "G (LH3)", "F (RH1)", "E (RH2)", "D (RH3)")
+SMALL_PEARL = ("bis Bb", "alt F#")
+LEVERS = {  # label: touch point (x, y) on the surface, pad (length, width at bottom, width at top), and
+    # options: "far" puts the pivot beyond the pad instead of behind the sensor (the two pinky keys, whose
+    # sensors are too close together for two pivots between them); "one post" hangs the hinge on the outer
+    # pillar only (high F#, whose inner pillar would hit the alt F# key)
+    "octave (thumb, back)": ((6.0, 368.0), (16.0, 11.0, 12.0)),
+    "palm D": ((-26.0, 394.0), (15.0, 9.0, 11.0)),
+    "palm Eb": ((-30.0, 378.0), (15.0, 9.0, 11.0)),
+    "palm F": ((-26.0, 362.0), (15.0, 9.0, 11.0)),
+    "G# (pinky table)": ((-17.0, 319.0), (16.0, 9.0, 10.0)),
+    "low C#": ((-26.0, 288.0), (13.0, 8.0, 9.0)),
+    "low B": ((-13.0, 286.0), (13.0, 8.0, 9.0)),
+    "low Bb": ((-19.0, 272.0), (13.0, 8.0, 9.0)),
+    "high E (side)": ((28.0, 240.0), (14.0, 6.5, 7.0)),
+    "side C": ((28.0, 224.0), (14.0, 6.5, 7.0)),
+    "side Bb": ((28.0, 208.0), (14.0, 6.5, 7.0)),
+    "high F# (side)": ((25.0, 191.0), (12.0, 6.5, 7.0), "one post"),
+    "low Eb (pinky)": ((13.0, 177.0), (10.0, 8.0, 9.0), "far"),
+    "low C (pinky)": ((12.0, 145.0), (10.0, 8.0, 9.0), "far"),
+}
+
+
+def mm(v):
+    return v / 10.0  # Fusion API lengths are cm
+
+
+def pt(x, y, z=0.0):
+    return adsk.core.Point3D.create(mm(x), mm(y), mm(z))
+
+
+def vec(x, y, z):
+    v = adsk.core.Vector3D.create(x, y, z)
+    v.normalize()
+    return v
+
+
+def val(v):
+    return adsk.core.ValueInput.createByReal(mm(v))
+
+
+def section_at(y):
+    """(width, depth, n) linearly interpolated between the defined sections."""
+    s = P["sections"]
+    for (y0, w0, d0, n0), (y1, w1, d1, n1) in zip(s, s[1:]):
+        if y0 <= y <= y1:
+            t = (y - y0) / (y1 - y0)
+            return w0 + t * (w1 - w0), d0 + t * (d1 - d0), n0 + t * (n1 - n0)
+    raise ValueError(f"y={y} is outside the body")
+
+
+def half_width(a, b, n, z):
+    """Superellipse x extent at height z."""
+    return a * max(0.0, 1 - (abs(z) / b) ** n) ** (1 / n)
+
+
+def deck_half(y):
+    d = P["deck"]
+    if not d[0][0] <= y <= d[-1][0]:
+        return 0.0
+    for (y0, h0), (y1, h1) in zip(d, d[1:]):
+        if y0 <= y <= y1:
+            return h0 + (h1 - h0) * (y - y0) / (y1 - y0)
+
+
+def on_deck(x, y, front=True):
+    return front and abs(x) < deck_half(y) - 1.0
+
+
+def surface_z(x, y, front=True):
+    """Outer surface height of the core (deck top where the deck is)."""
+    w, d, n = section_at(y)
+    z = d / 2 * max(0.0, 1 - (abs(x) / (w / 2)) ** n) ** (1 / n)
+    if on_deck(x, y, front):
+        z += P["deck_t"]
+    return z if front else -z
+
+
+def thickness(x, y, front=True):
+    return P["wall"] + (P["deck_t"] if on_deck(x, y, front) else 0.0)
+
+
+def key_frame(sx, sy, tx, ty, front=True):
+    """Frame at sensor point S on the surface: Z out of the surface, Y toward touch point T (along the
+    body when T is within 4 mm of S). Returns (origin, X, Y, Z), the touch point in local (x, y), and the
+    local direction of the body axis, for lining pads up with the body."""
+    zs = surface_z(sx, sy, front)
+    dg = (surface_z(sx + 0.2, sy, front) - surface_z(sx - 0.2, sy, front)) / 0.4
+    s = 1 if front else -1
+    n = vec(-dg * s, 0, s)
+    o = (sx, sy, zs)
+    tv = adsk.core.Vector3D.create(tx - sx, ty - sy, surface_z(tx, ty, front) - zs)
+    tv = tv.copy()
+    proj = n.copy()
+    proj.scaleBy(tv.dotProduct(n))
+    tv.subtract(proj)
+    if tv.length < 4.0:
+        yd = vec(-n.x * n.y, 1 - n.y * n.y, -n.z * n.y)  # body axis in the tangent plane
+    else:
+        yd = tv.copy()
+        yd.normalize()
+    xd = yd.crossProduct(n)
+    xd.normalize()
+    rel = adsk.core.Vector3D.create(tx - sx, ty - sy, 0)
+    touch = (rel.dotProduct(xd), rel.dotProduct(yd))
+    up = (xd.y, yd.y)  # world +Y in local coordinates
+    ul = math.hypot(*up)
+    return (o, xd, yd, n), touch, (up[0] / ul, up[1] / ul)
+
+
+def local_surface_z(frame, lx, ly, front=True):
+    """Local Z of the real surface under local point (lx, ly), for sizing posts and feet."""
+    o, xd, yd, n = frame
+    wx, wy = o[0] + lx * xd.x + ly * yd.x, o[1] + lx * xd.y + ly * yd.y
+    d = adsk.core.Vector3D.create(wx - o[0], wy - o[1], surface_z(wx, wy, front) - o[2])
+    return d.dotProduct(n)
+
+
+def keys_from_gen_pcb():
+    """KEYS from hardware/gen_pcb.py, read without importing it (it needs KiCad's pcbnew)."""
+    tree = ast.parse((REPO / "hardware" / "gen_pcb.py").read_text(encoding="utf8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "KEYS":
+            return eval(compile(ast.Expression(node.value), "gen_pcb.py", "eval"), {"__builtins__": {}, "dict": dict})
+    raise RuntimeError("KEYS not found in gen_pcb.py")
+
+
+def board_plan(keys):
+    """Where each key board goes, after checking every board fits inside the wall over its length."""
+    w = P["wall"]
+    plan = {}
+    for name, top in (("ewi-keys-upper", P["upper_top"]), ("ewi-keys-lower", P["lower_top"])):
+        cfg = keys[name]
+        bw, bh = cfg["size"]
+        ys = [top - bh + i * bh / 10 for i in range(11)]
+        # as close to the front wall as the tallest part allows, flat over its length
+        zb = min(section_at(y)[1] / 2 - w - P["key_clear"] - P["part_h"] - 1.6 for y in ys)
+        reach = max(cfg["centre"][0], bw - cfg["centre"][0])  # farthest board edge from the axis
+        for y in ys:
+            W, D, n = section_at(y)
+            room = half_width(W / 2 - w, D / 2 - w, n, zb + 1.6)
+            assert room >= reach, f"{name} hits the wall at y={y:.0f}: needs {reach} mm, has {room:.1f}"
+        plan[name] = (-cfg["centre"][0], top, zb)
+    for y in (P["neck_board_top"] - 52, P["neck_board_top"]):
+        W, D, n = section_at(y)
+        room = half_width(W / 2 - w, D / 2 - w, n, 3.0)  # centred in depth, parts to about +3
+        assert room >= 13, f"neck board hits the wall at y={y:.0f}: has {room:.1f}"
+    for y in (P["main_bottom"], P["main_bottom"] + 110):
+        W, D, n = section_at(y)
+        room = half_width(W / 2 - w, D / 2 - w, n, P["main_z"] - 1.6 - 4.6)
+        assert room >= 16, f"main board hits the wall at y={y:.0f}: has {room:.1f}"
+    return plan
+
+
+def sensors(keys):
+    """label: (x, y, front) of every hall sensor, in body coordinates."""
+    out = {}
+    for name, top in (("ewi-keys-upper", P["upper_top"]), ("ewi-keys-lower", P["lower_top"])):
+        cfg = keys[name]
+        for label, kx, ky in cfg["keys"]:
+            out[label] = (kx, top - cfg["centre"][1] - ky, "back" not in label)
+    assert set(out) == set(PEARL) | set(SMALL_PEARL) | set(LEVERS), "key labels changed in gen_pcb.py"
+    return out
+
+
+def superellipse_pts(W, D, n, count=32):
+    for i in range(count):
+        t = 2 * math.pi * i / count
+        c, s = math.cos(t), math.sin(t)
+        yield W / 2 * math.copysign(abs(c) ** (2 / n), c), D / 2 * math.copysign(abs(s) ** (2 / n), s)
+
+
+def run(_context: str):
+    keys = keys_from_gen_pcb()
+    plan = board_plan(keys)  # fails before anything is created if a board does not fit
+    sens = sensors(keys)
+
+    app = adsk.core.Application.get()
+    doc = app.documents.add(adsk.core.DocumentTypes.FusionDesignDocumentType)
+    doc.name = "EWI body"
+    design = adsk.fusion.Design.cast(app.activeProduct)
+    design.designType = adsk.fusion.DesignTypes.ParametricDesignType
+    root = design.rootComponent
+    for k, v in P.items():
+        if isinstance(v, float):
+            design.userParameters.add(k, adsk.core.ValueInput.createByString(f"{v} mm"), "mm", "ewi_body.py")
+
+    lib = app.materialLibraries.itemByName("Fusion Appearance Library")
+    AP = {}
+    for name, (base, rgb) in COLOURS.items():
+        a = design.appearances.addByCopy(lib.appearances.itemByName(base), name)
+        if rgb:
+            prop = adsk.core.ColorProperty.cast(a.appearanceProperties.itemById("opaque_albedo"))
+            if prop:
+                prop.value = adsk.core.Color.create(*rgb, 255)
+        AP[name] = a
+
+    NEW = adsk.fusion.FeatureOperations.NewBodyFeatureOperation
+    JOIN = adsk.fusion.FeatureOperations.JoinFeatureOperation
+    CUT = adsk.fusion.FeatureOperations.CutFeatureOperation
+    w = P["wall"]
+
+    def comp(name):
+        occ = root.occurrences.addNewComponent(adsk.core.Matrix3D.create())
+        occ.component.name = name
+        return occ
+
+    def offset_plane(c, base, d):
+        pin = c.constructionPlanes.createInput()
+        pin.setByOffset(base, val(d))
+        return c.constructionPlanes.add(pin)
+
+    def all_profiles(sk):
+        col = adsk.core.ObjectCollection.create()
+        for i in range(sk.profiles.count):
+            col.add(sk.profiles.item(i))
+        return col
+
+    def coll(items):
+        col = adsk.core.ObjectCollection.create()
+        for i in items:
+            col.add(i)
+        return col
+
+    def combine(c, target, tools, op, keep=True):
+        ci = c.features.combineFeatures.createInput(target, coll(tools))
+        ci.operation = op
+        ci.isKeepToolBodies = keep
+        return c.features.combineFeatures.add(ci)
+
+    def loft(c, sections, op, z0=0.0, bodies=None):
+        """Loft through superellipse sections (y, W, D, n) centred at z0."""
+        li = c.features.loftFeatures.createInput(op)
+        for y, W, D, n in sections:
+            sk = c.sketches.add(offset_plane(c, c.xZConstructionPlane, y))
+            pts = adsk.core.ObjectCollection.create()
+            for x, z in superellipse_pts(W, D, n):
+                pts.add(sk.modelToSketchSpace(pt(x, y, z + z0)))
+            sk.sketchCurves.sketchFittedSplines.add(pts).isClosed = True
+            li.loftSections.add(sk.profiles.item(0))
+        if bodies:
+            li.participantBodies = bodies
+        return c.features.loftFeatures.add(li)
+
+    def box_cut(c, sketch_plane, rects, depth, bodies):
+        """Cut rectangles (model-space corner pairs) through `bodies`, extruded symmetrically by depth."""
+        sk = c.sketches.add(sketch_plane)
+        for a, b in rects:
+            sk.sketchCurves.sketchLines.addTwoPointRectangle(sk.modelToSketchSpace(pt(*a)), sk.modelToSketchSpace(pt(*b)))
+        ci = c.features.extrudeFeatures.createInput(all_profiles(sk), CUT)
+        ci.setSymmetricExtent(val(depth), True)
+        ci.participantBodies = bodies
+        c.features.extrudeFeatures.add(ci)
+
+    def block(c, x0, x1, y0, y1, z0, z1, ap, name):
+        """Axis-aligned box from model-space limits."""
+        sk = c.sketches.add(c.xYConstructionPlane)
+        sk.sketchCurves.sketchLines.addTwoPointRectangle(sk.modelToSketchSpace(pt(x0, y0)), sk.modelToSketchSpace(pt(x1, y1)))
+        ei = c.features.extrudeFeatures.createInput(sk.profiles.item(0), NEW)
+        ei.startExtent = adsk.fusion.OffsetStartDefinition.create(val(z0))
+        ei.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(z1 - z0)), adsk.fusion.ExtentDirections.PositiveExtentDirection)
+        b = c.features.extrudeFeatures.add(ei).bodies.item(0)
+        b.name, b.appearance = name, ap
+        return b
+
+    def soften(c, bodies, r):
+        """Cosmetic edge round; left sharp where the kernel cannot fit the radius."""
+        for b in bodies:
+            fi = c.features.filletFeatures.createInput()
+            fi.addConstantRadiusEdgeSet(coll(b.edges), val(r), True)
+            try:
+                c.features.filletFeatures.add(fi)
+            except RuntimeError:
+                pass  # shortcut: sharp edge on this part; tune its radius if it shows in renders
+
+    def pipe_along(c, edges, dia, ap, name):
+        """Round bead along a chain of edges (deck trim, piping). Cosmetic: skipped if the path is not one chain."""
+        try:
+            pi = c.features.pipeFeatures.createInput(c.features.createPath(coll(edges), False), NEW)
+            pi.sectionSize = val(dia)
+            b = c.features.pipeFeatures.add(pi).bodies.item(0)
+        except RuntimeError:
+            return None  # shortcut: no bead on this edge loop; check the renders for gaps
+        b.name, b.appearance = name, ap
+        return b
+
+    def body_at(c, x, y, z):
+        """Body of component c containing the point, or None."""
+        p = pt(x, y, z)
+        for b in c.bRepBodies:
+            if b.pointContainment(p) == adsk.fusion.PointContainment.PointInsidePointContainment:
+                return b
+        return None
+
+    body_occ = comp("Body")
+    body_c = body_occ.component
+    feats = body_c.features
+    trim_occ = comp("Keywork and trim")
+    kc = trim_occ.component
+
+    # --- outer solid: core loft, side wings, bell ------------------------------------------------------
+    main = loft(body_c, P["sections"], NEW).bodies.item(0)
+    loft(body_c, [(y, W, D, P["wing_n"]) for y, W, D in P["wings"]], JOIN, P["wing_z"], [main])
+
+    bz, L = P["bell_z"], P["bell_len"]
+    bsk = body_c.sketches.add(offset_plane(body_c, body_c.xYConstructionPlane, bz))
+    bsk.name = "bell profile"
+    bl = bsk.sketchCurves.sketchLines
+    sp = lambda x, y: bsk.modelToSketchSpace(pt(x, y, bz))
+    top_y = 2.0  # overlap the shoulder so the join is solid
+    l_top = bl.addByTwoPoints(sp(0, top_y), sp(P["bell_neck_r"], top_y))
+    bl.addByTwoPoints(l_top.endSketchPoint, sp(P["bell_neck_r"], 0))
+    fit = adsk.core.ObjectCollection.create()
+    for x, y in ((P["bell_neck_r"], 0), (P["bell_mid_r"], P["bell_mid_y"]),
+                 ((P["bell_mid_r"] + P["bell_mouth_r"]) / 2 - 4, -L + 18), (P["bell_mouth_r"], -L)):
+        fit.add(sp(x, y))
+    bsk.sketchCurves.sketchFittedSplines.add(fit)
+    bl.addByTwoPoints(sp(P["bell_mouth_r"], -L), sp(0, -L))
+    axis = bl.addByTwoPoints(sp(0, -L), sp(0, top_y))
+    ri = feats.revolveFeatures.createInput(bsk.profiles.item(0), axis, JOIN)
+    ri.setAngleExtent(False, adsk.core.ValueInput.createByReal(2 * math.pi))
+    ri.participantBodies = [main]
+    feats.revolveFeatures.add(ri)
+
+    # --- leather side pads: a skin over the wing flanks, quilted by cross grooves, piped in cream ------
+    lp = P["leather"]
+    t = lp["t"]
+    skin = loft(body_c, [(y, W + 2 * t, D + 2 * t, P["wing_n"]) for y, W, D in P["wings"]], NEW, P["wing_z"]).bodies.item(0)
+    box_cut(body_c, body_c.xYConstructionPlane,
+            [((-lp["x"], -300), (lp["x"], 900)), ((-150, -300), (150, lp["y"][0])), ((-150, lp["y"][1]), (150, 900))],
+            300, [skin])
+    box_cut(body_c, body_c.xZConstructionPlane,
+            [((-150, 0, lp["z"][1]), (150, 0, 150)), ((-150, 0, -150), (150, 0, lp["z"][0]))], 2000, [skin])
+    combine(body_c, skin, [main], CUT)
+    leather = [b for b in body_c.bRepBodies if b != main]
+    grooves = [(lp["y"][0] + k * lp["pitch"], lp["y"][0] + k * lp["pitch"] + lp["groove"])
+               for k in range(1, int((lp["y"][1] - lp["y"][0]) / lp["pitch"]))]
+    box_cut(body_c, body_c.yZConstructionPlane, [((0, y0, -150), (0, y1, 150)) for y0, y1 in grooves], 300, leather)
+    leather = [b for b in body_c.bRepBodies if b != main]
+    soften(body_c, leather, 0.6)
+    leather = [b for b in body_c.bRepBodies if b != main]
+    pads_occ = comp("Leather pads")
+    piping = []
+    for b in leather:  # cream piping round each pad's face, on the line where the face meets its rounded edge
+        big = max(f.area for f in b.faces)
+        face = max((f for f in b.faces if f.area > 0.3 * big), key=lambda f: abs(f.centroid.x))
+        piping.append(pipe_along(body_c, list(face.loops.item(0).edges), 0.7, AP["Deck cream"], "piping"))
+    for i, b in enumerate(leather):
+        b = b.moveToComponent(pads_occ)
+        b.name, b.appearance = f"Pad {i + 1}", AP["Leather oxblood"]
+    for b in piping:
+        if b:
+            b.moveToComponent(pads_occ)
+
+    # --- cream deck plate: inflated core skin trimmed to the deck outline, brass bead round its top ----
+    dt = P["deck_t"]
+    deck = loft(body_c, [(y, W + 2 * dt, D + 2 * dt, n) for y, W, D, n in P["sections"]], NEW).bodies.item(0)
+    sk = body_c.sketches.add(body_c.xYConstructionPlane)
+    sk.name = "deck outline"
+    sk.sketchCurves.sketchLines.addTwoPointRectangle(sk.modelToSketchSpace(pt(-150, -300)), sk.modelToSketchSpace(pt(150, 900)))
+    outline = adsk.core.ObjectCollection.create()
+    for y, h in P["deck"]:
+        outline.add(sk.modelToSketchSpace(pt(h, y)))
+    for y, h in reversed(P["deck"][1:-1]):
+        outline.add(sk.modelToSketchSpace(pt(-h, y)))
+    sk.sketchCurves.sketchFittedSplines.add(outline).isClosed = True
+    ring = max((sk.profiles.item(i) for i in range(sk.profiles.count)), key=lambda p: p.areaProperties().area)
+    ci = feats.extrudeFeatures.createInput(coll([ring]), CUT)
+    ci.setSymmetricExtent(val(300), True)
+    ci.participantBodies = [deck]
+    feats.extrudeFeatures.add(ci)
+    box_cut(body_c, body_c.xZConstructionPlane, [((-150, 0, -150), (150, 0, 0))], 2000, [deck])
+    combine(body_c, deck, [main], CUT)
+    deck.name = "deck"
+    big = max(f.area for f in deck.faces)
+    top_face = max((f for f in deck.faces if f.area > 0.3 * big), key=lambda f: f.centroid.z)
+    bead = pipe_along(body_c, list(top_face.loops.item(0).edges), 1.4, AP["Brass"], "deck bead")
+    if bead:
+        bead.moveToComponent(trim_occ)
+
+    # --- hollow: open at the neck socket and the bell mouth --------------------------------------------
+    top = P["sections"][-1][0]
+    open_faces = adsk.core.ObjectCollection.create()
+    for f in main.faces:
+        if f.geometry.surfaceType == adsk.core.SurfaceTypes.PlaneSurfaceType:
+            cy = f.pointOnFace.y * 10
+            if abs(cy - top) < 0.01 or abs(cy + L) < 0.01:
+                open_faces.add(f)
+    assert open_faces.count == 2, f"expected the socket and bell mouth faces, found {open_faces.count}"
+    shi = feats.shellFeatures.createInput(open_faces, False)
+    shi.insideThickness = val(w)
+    feats.shellFeatures.add(shi)
+
+    # --- openings: ports in the shoulder behind the bell; OLED and three buttons on the back -----------
+    pz = P["main_z"] - 1.6  # main board's part side (the board is flipped, so KiCad x maps to -x)
+    ports = [(-(kx - 16.0), wd, ht, lbl) for kx, wd, ht, lbl in
+             ((5.2, 7.0, 7.0, "PHONES"), (16.0, 10.0, 4.5, "USB-C"), (26.8, 7.0, 7.0, "MIDI"))]
+    box_cut(body_c, body_c.xZConstructionPlane,
+            [((x - wd / 2, 0, pz - 0.3 - ht), (x + wd / 2, 0, pz - 0.3)) for x, wd, ht, _ in ports], 2 * w + 2, [main])
+    o = P["oled"]
+    sk = body_c.sketches.add(offset_plane(body_c, body_c.xYConstructionPlane, -12))
+    sk.name = "OLED window and buttons"
+    sk.sketchCurves.sketchLines.addTwoPointRectangle(sk.modelToSketchSpace(pt(-o["w"] / 2, o["y"] - o["h"] / 2, -12)),
+                                                     sk.modelToSketchSpace(pt(o["w"] / 2, o["y"] + o["h"] / 2, -12)))
+    for bx in (-9, 0, 9):
+        sk.sketchCurves.sketchCircles.addByCenterRadius(sk.modelToSketchSpace(pt(bx, o["buttons_y"], -12)), mm(3.4))
+    ci = feats.extrudeFeatures.createInput(all_profiles(sk), CUT)
+    ci.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(25)), adsk.fusion.ExtentDirections.NegativeExtentDirection)
+    ci.participantBodies = [main]
+    feats.extrudeFeatures.add(ci)
+
+    # --- split into printable sections ----------------------------------------------------------------------
+    for y in P["split_y"]:
+        pl = offset_plane(body_c, body_c.xZConstructionPlane, y)
+        pl.name = f"joint y={y:g}"
+        for b in [b for b in body_c.bRepBodies if b.boundingBox.minPoint.y < mm(y) < b.boundingBox.maxPoint.y]:
+            feats.splitBodyFeatures.add(feats.splitBodyFeatures.createInput(b, pl, True))
+    section_names = ["Bottom", "Middle", "Top"]
+    for b in body_c.bRepBodies:
+        bb = b.boundingBox
+        if bb.maxPoint.y <= 0.001:
+            b.name, b.appearance = "Bell", AP["Brass"]
+            continue
+        part = section_names[sum(bb.minPoint.y >= mm(y) - 0.001 for y in P["split_y"][1:])]
+        is_deck = bb.minPoint.z >= -0.001
+        b.name = f"{part} {'deck' if is_deck else 'shell'}"
+        b.appearance = AP["Deck cream" if is_deck else "Chassis maroon"]
+    piece = {b.name: b for b in body_c.bRepBodies}
+
+    def shell_at(y):
+        return piece[f"{section_names[sum(y >= j for j in P['split_y'][1:])]} shell"]
+
+    # --- part builders: work in a key frame at the origin, then move onto the body --------------------
+    def turned(c, prof, ap, name):
+        """Revolve a closed (r, z) polygon about the local Z axis."""
+        sk = c.sketches.add(c.xZConstructionPlane)
+        lines = sk.sketchCurves.sketchLines
+        pts = [sk.modelToSketchSpace(pt(r, 0, z)) for r, z in prof]
+        first = prev = None
+        for i in range(len(pts)):
+            a = prev.endSketchPoint if prev else pts[0]
+            b = pts[i + 1] if i + 1 < len(pts) else first.startSketchPoint
+            prev = lines.addByTwoPoints(a, b)
+            first = first or prev
+        ax = lines.addByTwoPoints(sk.modelToSketchSpace(pt(0, 0, -60)), sk.modelToSketchSpace(pt(0, 0, 60)))
+        ax.isConstruction = True
+        ri = c.features.revolveFeatures.createInput(sk.profiles.item(0), ax, NEW)
+        ri.setAngleExtent(False, adsk.core.ValueInput.createByReal(2 * math.pi))
+        body = c.features.revolveFeatures.add(ri).bodies.item(0)
+        body.name, body.appearance = name, ap
+        return body
+
+    def cylinder(c, axis, centre, r, length, ap, name):
+        """Cylinder along local 'x' or 'z' through centre (x, y, z)."""
+        x, y, z = centre
+        base = c.yZConstructionPlane if axis == "x" else c.xYConstructionPlane
+        sk = c.sketches.add(offset_plane(c, base, x if axis == "x" else z))
+        sk.sketchCurves.sketchCircles.addByCenterRadius(sk.modelToSketchSpace(pt(x, y, z)), mm(r))
+        ei = c.features.extrudeFeatures.createInput(sk.profiles.item(0), NEW)
+        ei.setSymmetricExtent(val(length), True)
+        body = c.features.extrudeFeatures.add(ei).bodies.item(0)
+        body.name, body.appearance = name, ap
+        return body
+
+    def post(c, x, y, z0, z1, r, ap, name):
+        return cylinder(c, "z", (x, y, (z0 + z1) / 2), r, z1 - z0, ap, name)
+
+    def plate(c, L, w1, w2, z0, thick, ap, name, r_top, centre=(0.0, 0.0), axis=(0.0, 1.0)):
+        """Teardrop plate (w1 at the -axis end, w2 at +axis) from z0 up by thick, top edge rounded."""
+        sk = c.sketches.add(c.xYConstructionPlane)
+        ux, uy = axis
+        pts = adsk.core.ObjectCollection.create()
+        for i in range(28):
+            a = 2 * math.pi * i / 28
+            co, si = math.cos(a), math.sin(a)
+            along = L / 2 * math.copysign(abs(si) ** (2 / 2.8), si)
+            half = (w1 + (w2 - w1) * (along + L / 2) / L) / 2
+            across = half * math.copysign(abs(co) ** (2 / 2.8), co)
+            pts.add(sk.modelToSketchSpace(pt(centre[0] + along * ux + across * uy, centre[1] + along * uy - across * ux)))
+        sk.sketchCurves.sketchFittedSplines.add(pts).isClosed = True
+        ei = c.features.extrudeFeatures.createInput(sk.profiles.item(0), NEW)
+        ei.startExtent = adsk.fusion.OffsetStartDefinition.create(val(z0))
+        ei.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(thick)),
+                            adsk.fusion.ExtentDirections.PositiveExtentDirection)
+        body = c.features.extrudeFeatures.add(ei).bodies.item(0)
+        body.name, body.appearance = name, ap
+        top_face = max(body.faces, key=lambda f: f.centroid.z)
+        fi = c.features.filletFeatures.createInput()
+        fi.addConstantRadiusEdgeSet(coll(top_face.edges), val(r_top), True)
+        c.features.filletFeatures.add(fi)
+        return body
+
+    def spring(c, r, wire, z0, z1, ap, name):
+        """Compression spring: helix of mean radius r between z0 and z1, closed ends."""
+        coils = max(2.0, (z1 - z0) / (wire * 2.2))
+        sk = c.sketches.add(c.xYConstructionPlane)
+        pts = adsk.core.ObjectCollection.create()
+        steps = int(coils * 16)
+        for i in range(steps + 1):
+            a = 2 * math.pi * i / 16
+            pts.add(sk.modelToSketchSpace(pt(r * math.cos(a), r * math.sin(a), z0 + wire / 2 + (z1 - z0 - wire) * i / steps)))
+        path = c.features.createPath(sk.sketchCurves.sketchFittedSplines.add(pts), False)
+        pi = c.features.pipeFeatures.createInput(path, NEW)
+        pi.sectionSize = val(wire)
+        body = c.features.pipeFeatures.add(pi).bodies.item(0)
+        body.name, body.appearance = name, ap
+        return body
+
+    def place(c, bodies, frame):
+        origin, xd, yd, zd = frame
+        m = adsk.core.Matrix3D.create()
+        m.setWithCoordinateSystem(pt(*origin), xd, yd, zd)
+        mi = c.features.moveFeatures.createInput2(coll([b for b in bodies if b]))
+        mi.defineAsFreeMove(m)
+        c.features.moveFeatures.add(mi)
+
+    def magnet_in(carrier, z0, label):
+        """N52 disc in a bore at the bottom of a carrier."""
+        md, mh = P["magnet"]
+        mag = cylinder(kc, "z", (0, 0, z0 + mh / 2), md / 2, mh, AP["Nickel"], f"{label} magnet")
+        combine(kc, carrier, [mag], CUT)
+        return mag
+
+    # --- keys ----------------------------------------------------------------------------------------
+    pockets = []   # (frame, radius, z_floor, z_top) cut from the body after the keys are placed
+    turrets = []   # (frame, sensor x, y, front)
+    for label, (sx, sy, front) in sens.items():
+        floor = -thickness(sx, sy, front) + P["pocket_floor"]
+        if label in PEARL or label in SMALL_PEARL:
+            s = 1.0 if label in PEARL else 0.62
+            frame, _, _ = key_frame(sx, sy, sx, sy + 1, front)
+            tr = P["plunger_travel"]
+            sc = lambda prof: [(r * s, z) for r, z in prof]
+            head = sc([(5.0, 5.0), (6.9, 5.4), (7.0, 7.6), (6.8, 8.4), (6.3, 8.8), (5.0, 8.7), (3.4, 8.45), (0, 8.4)])
+            cap = turned(kc, [(0, floor + tr), (2.6, floor + tr), (2.6, 0.6), (6.0 * s, 0.6), (6.0 * s, 2.0),
+                              (5.0 * s, 2.0)] + head, AP["Key espresso"], f"{label} cap")
+            bodies = [turned(kc, sc([(6.3, 0), (8.0, 0), (8.0, 1.8), (7.6, 2.6), (5.2, 2.6), (5.2, 2.0), (6.3, 2.0)]),
+                             AP["Brass"], f"{label} collar"),
+                      cap,
+                      turned(kc, sc([(7.05, 6.6), (7.5, 6.6), (7.5, 7.5), (7.05, 7.5)]), AP["Brass"], f"{label} ring"),
+                      turned(kc, sc([(0, 8.1), (3.5, 8.1), (3.5, 8.45), (2.8, 8.7), (1.5, 8.8), (0, 8.82)]),
+                             AP["Pearl ivory"], f"{label} pearl"),
+                      spring(kc, 4.0 * s if s == 1 else 3.2, 0.5, floor, 0.6, AP["Nickel"], f"{label} spring"),
+                      magnet_in(cap, floor + tr, label)]
+            place(kc, bodies, frame)
+            pockets.append((frame, 4.6 * s if s == 1 else 3.8, floor, 1.0))
+            continue
+        (tx, ty), (pl, pw1, pw2), *opts = LEVERS[label]
+        far = "far" in opts
+        posts = (-3.8,) if "one post" in opts else (-3.8, 3.8)
+        pin_lo, pin_hi = min(posts) - 1.2, max(max(posts) + 1.2, 2.6)  # through every pillar and the hinge
+        frame, (lx, ly), up = key_frame(sx, sy, tx, ty, front)
+        th, tz = P["turret"]
+        tr = P["lever_travel"]
+        z_arm = tz + tr + 0.3
+        if far:  # pivot beyond the pad; the arm's tail sits behind the sensor
+            p = -(ly + pl / 2 + 3.0)
+            tail, foot_y, arm0, arm1 = -p + 4.5, -p + 3.0, -3.5, -p + 4.5
+        else:
+            p = P["pivot"]
+            tail, foot_y, arm0, arm1 = -p - 4.5, -p - 3.0, -p - 4.5, max(ly, 0) + 2.0
+        carrier = cylinder(kc, "z", (0, 0, (floor + tr + z_arm + 0.2) / 2), 2.4, z_arm + 0.2 - floor - tr, AP["Key espresso"], f"{label} carrier")
+        flange = cylinder(kc, "z", (0, 0, tz - 1.3), 3.2, 0.6, AP["Key espresso"], f"{label} flange")
+        combine(kc, carrier, [flange], JOIN, keep=False)
+        bodies = [carrier, magnet_in(carrier, floor + tr, label),
+                  spring(kc, 2.9, 0.4, floor, tz - 1.6, AP["Nickel"], f"{label} spring"),
+                  plate(kc, arm1 - arm0, 4.5, 4.5, z_arm, 2.0, AP["Key espresso"], f"{label} arm", 0.6,
+                        centre=(0, (arm0 + arm1) / 2)),
+                  plate(kc, pl, pw1, pw2, z_arm + 2.0, 2.6, AP["Key espresso"], label, 1.0, centre=(lx, ly), axis=up),
+                  cylinder(kc, "x", (0, -p, z_arm + 1.0), 1.6, 5.2, AP["Brass"], f"{label} hinge"),
+                  cylinder(kc, "x", ((pin_lo + pin_hi) / 2, -p, z_arm + 1.0), 0.7, pin_hi - pin_lo, AP["Nickel"], f"{label} pivot pin")]
+        for px in posts:
+            z0 = min(local_surface_z(frame, px, -p, front), 0.0) - 1.0
+            bodies.append(post(kc, px, -p, z0, z_arm + 2.2, 1.2, AP["Brass"], f"{label} pillar"))
+            bodies.append(place_cap := turned(kc, [(0, z_arm + 1.8), (1.7, z_arm + 1.8), (1.7, z_arm + 2.5), (1.2, z_arm + 3.1),
+                                                   (0, z_arm + 3.3)], AP["Brass"], f"{label} pillar cap"))
+            mv = adsk.core.Matrix3D.create()
+            mv.translation = adsk.core.Vector3D.create(mm(px), mm(-p), 0)
+            mi = kc.features.moveFeatures.createInput2(coll([place_cap]))
+            mi.defineAsFreeMove(mv)
+            kc.features.moveFeatures.add(mi)
+        fz = local_surface_z(frame, 0, foot_y, front)
+        bodies.append(post(kc, 0, foot_y, fz - 0.5, z_arm + 0.2, 1.4, AP["Rubber"], f"{label} stop foot"))
+        place(kc, bodies, frame)
+        pockets.append((frame, 3.6, floor, tz + 1.0))
+        turrets.append((frame, sx, sy, front))
+
+    # pinky-table roller between low Eb and low C, on two small brackets
+    ex, ey = LEVERS["low Eb (pinky)"][0]
+    cx_, cy_ = LEVERS["low C (pinky)"][0]
+    rf, _, _ = key_frame((ex + cx_) / 2, (ey + cy_) / 2, (ex + cx_) / 2, (ey + cy_) / 2 + 1)
+    rz = P["turret"][1] + P["lever_travel"] + 0.3 + 3.4
+    place(kc, [cylinder(kc, "x", (0, 0, rz), 2.0, 8.0, AP["Nickel"], "pinky roller"),
+               post(kc, -4.6, 0, -1.0, rz, 0.8, AP["Brass"], "roller bracket"),
+               post(kc, 4.6, 0, -1.0, rz, 0.8, AP["Brass"], "roller bracket")], rf)
+
+    # turrets join the outer part under them; pockets cut every part they pass through
+    for frame, sx, sy, front in turrets:
+        tb = post(body_c, 0, 0, -1.5, P["turret"][1], P["turret"][0], AP["Chassis maroon"], "turret")
+        place(body_c, [tb], frame)
+        host = [b for b in body_c.bRepBodies if b.name.endswith("deck" if on_deck(sx, sy, front) else "shell")
+                and b.boundingBox.minPoint.y <= mm(sy) <= b.boundingBox.maxPoint.y]
+        tb = body_c.bRepBodies.item(body_c.bRepBodies.count - 1)
+        combine(body_c, host[0], [tb], JOIN, keep=False)
+    tools = []
+    for frame, r, z0, z1 in pockets:
+        post(body_c, 0, 0, z0, z1, r, AP["Chassis maroon"], "pocket")
+        tool = body_c.bRepBodies.item(body_c.bRepBodies.count - 1)
+        place(body_c, [tool], frame)
+        tools.append(body_c.bRepBodies.item(body_c.bRepBodies.count - 1))
+    for b in [b for b in body_c.bRepBodies if b not in tools]:  # one cut per part: far faster than one per pocket
+        hits = [t for t in tools if b.boundingBox.intersects(t.boundingBox)]
+        if hits:
+            combine(body_c, b, hits, CUT)
+    for t in tools:
+        feats.removeFeatures.add(t)
+
+    # --- back hardware: right thumb hook, left thumb pad, strap ring, OLED glass, menu buttons ---------
+    sk = kc.sketches.add(kc.yZConstructionPlane)
+    hook = [(-8, 0), (8, 0), (8, 2.5), (-5.5, 2.5), (-5.5, 9), (2, 9), (2, 11.5), (-8, 11.5)]
+    hl = sk.sketchCurves.sketchLines
+    hp = [sk.modelToSketchSpace(pt(0, yy, zz)) for yy, zz in hook]
+    for i in range(len(hp)):
+        hl.addByTwoPoints(hp[i], hp[(i + 1) % len(hp)])
+    ei = kc.features.extrudeFeatures.createInput(sk.profiles.item(0), NEW)
+    ei.setSymmetricExtent(val(18), True)
+    thumb = kc.features.extrudeFeatures.add(ei).bodies.item(0)
+    thumb.name, thumb.appearance = "thumb hook", AP["Key espresso"]
+    soften(kc, [thumb], 1.0)
+    thumb = kc.bRepBodies.itemByName("thumb hook")
+    hf, _, _ = key_frame(0, P["thumb_rest_y"], 0, P["thumb_rest_y"] + 1, False)
+    hook_screws = [post(kc, 0, yy, 1.8, 2.8, 1.6, AP["Brass"], "hook screw") for yy in (-5.0, 5.0)]
+    place(kc, [thumb] + hook_screws, (tuple(a - 0.6 * b for a, b in zip(hf[0], (hf[3].x, hf[3].y, hf[3].z))),) + hf[1:])
+
+    oy = sens["octave (thumb, back)"][1]
+    pf, _, _ = key_frame(-8, oy - 16, -8, oy - 15, False)
+    place(kc, [turned(kc, [(0, -1), (7, -1), (7, 1.0), (6.2, 2.0), (0, 2.3)], AP["Rubber"], "left thumb pad")], pf)
+    ring = kc.sketches.add(kc.xZConstructionPlane)
+    ring.sketchCurves.sketchCircles.addByCenterRadius(ring.modelToSketchSpace(pt(0, 0, 12)), mm(1.4))
+    rax = ring.sketchCurves.sketchLines.addByTwoPoints(ring.modelToSketchSpace(pt(-5, 0, 7)), ring.modelToSketchSpace(pt(5, 0, 7)))
+    rax.isConstruction = True
+    ri = kc.features.revolveFeatures.createInput(ring.profiles.item(0), rax, NEW)
+    ri.setAngleExtent(False, adsk.core.ValueInput.createByReal(2 * math.pi))
+    sr = kc.features.revolveFeatures.add(ri).bodies.item(0)
+    sr.name, sr.appearance = "strap ring", AP["Brass"]
+    sf, _, _ = key_frame(0, P["strap_ring_y"], 0, P["strap_ring_y"] + 1, False)
+    place(kc, [sr, turned(kc, [(0, -1.0), (3.5, -1.0), (3.5, 1.5), (2.4, 2.6), (0, 2.8)], AP["Brass"], "strap ring boss")], sf)
+    st = P["sections"][-1]
+    place(kc, [turned(kc, [(st[1] / 2 - 0.2, 0), (st[1] / 2 + 1.2, 0), (st[1] / 2 + 1.4, 0.6), (st[1] / 2 + 1.4, 2.6),
+                           (st[1] / 2 + 1.2, 3.2), (st[1] / 2 - 0.2, 3.2)], AP["Brass"], "neck ferrule")],
+          ((0, top - 3.2, 0), vec(1, 0, 0), vec(0, 0, -1), vec(0, 1, 0)))
+    bead_prof = [(P["bell_mouth_r"] - 0.4 + 1.3 * math.cos(a), 1.3 * math.sin(a)) for a in (2 * math.pi * i / 16 for i in range(16))]
+    place(kc, [turned(kc, bead_prof, AP["Brass"], "bell bead")], ((0, -L, bz), vec(1, 0, 0), vec(0, 0, -1), vec(0, 1, 0)))
+    og = surface_z(0, o["y"], False)
+    g = block(kc, -o["w"] / 2 + 0.3, o["w"] / 2 - 0.3, o["y"] - o["h"] / 2 + 0.3, o["y"] + o["h"] / 2 - 0.3,
+              og + 0.8, og + 1.8, AP["Glass"], "OLED glass")
+    for bx in (-9, 0, 9):
+        bf, _, _ = key_frame(bx, o["buttons_y"], bx, o["buttons_y"] + 1, False)
+        place(kc, [turned(kc, [(0, -2.0), (3.0, -2.0), (3.0, 0.6), (2.5, 1.3), (0, 1.5)], AP["Deck cream"], "menu button")], bf)
+
+    # --- joints: spigot on each upper section into the one below, two back screws into bosses ------------
+    for j in P["split_y"][1:]:
+        sl = P["spigot"]
+        outer = [(y, W - 2 * w - 0.4, D - 2 * w - 0.4, n) for y in (j - sl, j) for W, D, n in [section_at(y)]]
+        inner = [(y, W - 4.4, D - 4.4, n) for y, W, D, n in outer]
+        sp_body = loft(body_c, outer, NEW).bodies.item(0)
+        loft(body_c, inner, CUT, bodies=[sp_body])
+        for sx in (-18.0, 18.0):
+            W, D, n = section_at(j - sl / 2)
+            zin = -half_width(D / 2 - w - 2.4, W / 2 - w - 2.4, n, sx)  # spigot's inner face at the back
+            boss = post(body_c, sx, j - sl / 2, zin - 0.5, zin + 4.0, 3.0, AP["Chassis maroon"], "boss")
+            combine(body_c, sp_body, [boss], JOIN, keep=False)
+            hole = post(body_c, sx, j - sl / 2, -40, zin + 3.0, 1.1, AP["Chassis maroon"], "screw hole")
+            for b in (sp_body, shell_at(j - 1)):
+                combine(body_c, b, [hole], CUT)
+            feats.removeFeatures.add(hole)
+            hf, _, _ = key_frame(sx, j - sl / 2, sx, j - sl / 2 + 1, False)
+            place(kc, [turned(kc, [(0, -1.2), (2.3, -1.2), (2.3, 0.3), (1.9, 0.9), (0, 1.1)], AP["Brass"], "joint screw"),
+                       post(kc, 0, 0, -7.0, -1.2, 1.0, AP["Nickel"], "joint screw shank")], hf)
+        sp_body.name = f"{section_names[sum(j >= y for y in P['split_y'][1:])]} joint spigot"  # glued in place
+    bsp = turned(body_c, [(10.3, -1.0), (12.3, -1.0), (12.3, P["spigot"]), (10.3, P["spigot"])], AP["Brass"], "bell spigot")
+    mi = feats.moveFeatures.createInput2(coll([bsp]))
+    m = adsk.core.Matrix3D.create()
+    m.setWithCoordinateSystem(pt(0, 0, bz), vec(1, 0, 0), vec(0, 0, -1), vec(0, 1, 0))
+    mi.defineAsFreeMove(m)
+    feats.moveFeatures.add(mi)
+    bsp.name = "Bell spigot"
+
+    # --- board guides (card slots from the wall) and the battery cradle ---------------------------------
+    def guide(x_edge, side, y0, y1, zb, host):
+        """Card guide: a block from the wall to 1 mm over the board edge with a slot for the 1.6 mm board."""
+        W, D, n = section_at((y0 + y1) / 2)
+        wall_x = side * (half_width(W / 2 - w, D / 2 - w, n, zb + 0.8) + 2.0)  # well into the wall so it joins
+        if abs(wall_x - x_edge) < 2.2:
+            return  # the board edge bears on the wall here
+        g = block(body_c, min(x_edge - side * 1.0, wall_x), max(x_edge - side * 1.0, wall_x), y0, y1, zb - 1.5, zb + 3.1,
+                  AP["Chassis maroon"], "board guide")
+        slot = block(body_c, min(x_edge - side * 1.0, x_edge + side * 0.3), max(x_edge - side * 1.0, x_edge + side * 0.3),
+                     y0 - 1, y1 + 1, zb - 0.1, zb + 1.7, AP["Chassis maroon"], "slot")
+        combine(body_c, g, [slot], CUT, keep=False)
+        combine(body_c, host, [g], JOIN, keep=False)
+
+    for name, (ox, top_y, zb) in plan.items():
+        bw, bh = keys[name]["size"]
+        for frac in (0.15, 0.5, 0.85):
+            yc = top_y - bh * frac
+            for x_edge, side in ((ox, -1), (ox + bw, 1)):
+                guide(x_edge, side, yc - 5, yc + 5, zb, shell_at(yc))
+    for frac in (0.25, 0.75):
+        yc = P["neck_board_top"] - 52 * frac
+        for x_edge, side in ((-13.0, -1), (13.0, 1)):
+            guide(x_edge, side, yc - 4, yc + 4, -0.8, shell_at(yc))
+    for frac in (0.15, 0.5, 0.85):
+        yc = P["main_bottom"] + 110 * frac
+        for x_edge, side in ((-16.0, -1), (16.0, 1)):
+            guide(x_edge, side, yc - 5, yc + 5, P["main_z"] - 1.6, shell_at(yc))
+    blen, bw_, bt = P["battery"]
+    by0, bz0 = P["battery_y"], P["main_z"] + 1.0
+    cradle = [block(body_c, sx0, sx1, by0 - 2.0, by0 + blen + 2.0, bz0, bz0 + bt, AP["Chassis maroon"], "cradle")
+              for sx0, sx1 in ((-bw_ / 2 - 2.0, -bw_ / 2 - 0.2), (bw_ / 2 + 0.2, bw_ / 2 + 2.0))]
+    cradle += [block(body_c, -bw_ / 2 - 2.0, bw_ / 2 + 2.0, yy0, yy1, bz0, bz0 + 4.0, AP["Chassis maroon"], "cradle")
+               for yy0, yy1 in ((by0 - 2.0, by0 - 0.2), (by0 + blen + 0.2, by0 + blen + 2.0))]
+    for side in (-1, 1):
+        for yy in (by0 + 10, by0 + blen - 14):
+            W, D, n = section_at(yy)
+            xw = half_width(W / 2 - w, D / 2 - w, n, bz0 + 5) + 1.0
+            cradle.append(block(body_c, min(side * (bw_ / 2 + 1.0), side * xw), max(side * (bw_ / 2 + 1.0), side * xw),
+                                yy, yy + 4, bz0 + 4, bz0 + 6, AP["Chassis maroon"], "cradle rib"))
+    combine(body_c, shell_at(by0), cradle, JOIN, keep=False)
+
+    # --- engraving: brass-filled logo along the bottom deck, port labels on the shoulder ----------------
+    def text_along(c, plane, start, end, text, height):
+        sk = c.sketches.add(plane)
+        ln = sk.sketchCurves.sketchLines.addByTwoPoints(sk.modelToSketchSpace(pt(*start)), sk.modelToSketchSpace(pt(*end)))
+        ln.isConstruction = True
+        ti = sk.sketchTexts.createInput2(text, mm(height))
+        ti.setAsAlongPath(ln, True, adsk.core.HorizontalAlignments.CenterHorizontalAlignment, 30)
+        return sk.sketchTexts.add(ti)
+
+    lz = surface_z(0, 70)
+    logo = text_along(body_c, offset_plane(body_c, body_c.xYConstructionPlane, lz + 1.0), (2.5, 35, lz + 1.0), (2.5, 105, lz + 1.0), "ECHELIS", 5.0)
+    ci = feats.extrudeFeatures.createInput(logo, CUT)
+    ci.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(1.5)), adsk.fusion.ExtentDirections.NegativeExtentDirection)
+    ci.participantBodies = [piece["Bottom deck"]]
+    for f in feats.extrudeFeatures.add(ci).faces:  # brass-filled look: the engraved walls and floors
+        f.appearance = AP["Brass"]
+    for x, wd, ht, lbl in ports:
+        zl = pz - 0.3 - ht - 2.6
+        lab = text_along(body_c, body_c.xZConstructionPlane, (x - 8, 0, zl), (x + 8, 0, zl), lbl, 1.8)
+        ci = feats.extrudeFeatures.createInput(lab, CUT)
+        ci.setDistanceExtent(False, val(0.35))
+        ci.participantBodies = [piece["Bottom shell"]]
+        try:
+            feats.extrudeFeatures.add(ci)
+        except RuntimeError:
+            pass  # shortcut: label left off if its text misses the shoulder wall; check the back render
+
+    # --- mouthpiece (separate part: washable, no electronics, SPEC M7) ----------------------------------
+    mp = comp("Mouthpiece").component
+    sock_r = min(st[1], st[2]) / 2 - w - 0.3  # slips into the socket
+    ssk = mp.sketches.add(offset_plane(mp, mp.xZConstructionPlane, top - 12))
+    ssk.sketchCurves.sketchCircles.addByCenterRadius(ssk.modelToSketchSpace(pt(0, top - 12, 0)), mm(sock_r))
+    spig = mp.features.extrudeFeatures.createInput(ssk.profiles.item(0), NEW)
+    spig.setDistanceExtent(False, val(12))  # straight spigot inside the socket
+    spigot = mp.features.extrudeFeatures.add(spig).bodies.item(0)
+    mloft = mp.features.loftFeatures.createInput(JOIN)  # collar over the socket lip, then the flattened tip
+    mloft.participantBodies = [spigot]
+    for y, rx, rz in ((top, 13.0, 12.0), (top + 20, 12.0, 9.5), (top + 40, 10.5, 7.0), (top + 58, 9.0, 4.5)):
+        sk = mp.sketches.add(offset_plane(mp, mp.xZConstructionPlane, y))
+        sk.sketchCurves.sketchEllipses.add(sk.modelToSketchSpace(pt(0, y, 0)), sk.modelToSketchSpace(pt(rx, y, 0)),
+                                           sk.modelToSketchSpace(pt(0, y, rz)))
+        mloft.loftSections.add(sk.profiles.item(0))
+    mp.features.loftFeatures.add(mloft)
+    spigot.name, spigot.appearance = "Mouthpiece", AP["Key espresso"]
+
+    # --- boards from KiCad STEP (STEP frame: x 0..W, y -H..0, parts on +Z) -----------------------------
+    def place_step(name, origin, xdir, ydir, zdir):
+        opts = app.importManager.createSTEPImportOptions(str(REPO / "cad" / "step" / f"{name}.step"))
+        holder = comp(f"PCB {name}")
+        app.importManager.importToTarget2(opts, holder.component)
+        m = adsk.core.Matrix3D.create()
+        m.setWithCoordinateSystem(pt(*origin), vec(*xdir), vec(*ydir), vec(*zdir))
+        holder.transform2 = m
+        design.snapshots.add()  # parametric designs keep an occurrence move only through a snapshot
+
+    X, Y, Z = (1, 0, 0), (0, 1, 0), (0, 0, 1)
+    for name, origin in plan.items():
+        place_step(name, origin, X, Y, Z)
+    place_step("ewi-neck", (-13.0, P["neck_board_top"], -0.8), X, Y, Z)
+    # main board flipped about Y: parts face the back, connector edge (STEP y = -110) at the shoulder
+    place_step("ewi-main", (16.0, P["main_bottom"] + 110, P["main_z"]), (-1, 0, 0), Y, (0, 0, -1))
+
+    bat = comp("Battery 1S 2000 mAh").component
+    block(bat, -bw_ / 2, bw_ / 2, by0, by0 + blen, bz0, bz0 + bt, AP["Glass"], "103450 cell")
+
+    # --- breath and drain routes (sketch only): socket to the neck board's sensor, drain down the back ---
+    sk = body_c.sketches.add(body_c.yZConstructionPlane)
+    sk.name = "tubing: breath to MS4525DO, drain to the shoulder"
+    tl = sk.sketchCurves.sketchLines
+    tl.addByTwoPoints(sk.modelToSketchSpace(pt(0, top - 10, 0)), sk.modelToSketchSpace(pt(0, P["neck_board_top"] - 10, 4)))
+    tl.addByTwoPoints(sk.modelToSketchSpace(pt(0, top - 10, -4)), sk.modelToSketchSpace(pt(0, 2, -18)))
+
+    for c in design.allComponents:  # show solids only; the tubing sketch stays in the browser
+        for s in c.sketches:
+            s.isLightBulbOn = False
+        for pl in c.constructionPlanes:
+            pl.isLightBulbOn = False
+    app.activeViewport.fit()
+    print("body parts:", ", ".join(b.name for b in body_c.bRepBodies))
+    print("leather bodies:", pads_occ.component.bRepBodies.count, " keywork bodies:", kc.bRepBodies.count)
