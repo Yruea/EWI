@@ -5,6 +5,8 @@ Run with KiCad's own Python after gen_pcb.py:
 Writes hardware/jlcpcb/<board>/<board>-gerbers.zip, <board>-bom.csv and <board>-cpl.csv.
 """
 import csv
+import json
+import math
 import shutil
 import subprocess
 import sys
@@ -15,6 +17,8 @@ from pathlib import Path
 import pcbnew
 
 from gen_pcb import CLI, HERE, netlist
+
+CACHE = HERE / ".tools" / "easyeda"  # EasyEDA footprints of the LCSC parts, fetched once
 
 # (value, footprint) -> LCSC part, looked up in the JLCPCB parts library on 2026-12-16 (basic parts
 # first, then the in-stock part named in the schematic). Not in the library, so no number: BQ25185,
@@ -92,20 +96,83 @@ def bom(board, out):
     return set(parts), sum(1 for k in lines if k in LCSC), len(lines)
 
 
+def easyeda_pads(lcsc):
+    """Pads and holes (number, x, y) in mm, y down, about the origin JLCPCB places the part by:
+    the footprint of the LCSC part in the EasyEDA library, which JLCPCB's machines use at rotation 0."""
+    f = CACHE / f"{lcsc}.json"
+    if not f.exists():
+        CACHE.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["curl", "-s", "-m", "30", "-o", str(f), f"https://easyeda.com/api/products/{lcsc}/components?version=6.4.19.5"],
+                       check=True)
+    ds = json.loads(f.read_text(encoding="utf8"))["result"]["packageDetail"]["dataStr"]
+    ox, oy = float(ds["head"]["x"]), float(ds["head"]["y"])
+    pads = []
+    for shape in ds["shape"]:
+        p = shape.split("~")
+        if p[0] in ("PAD", "HOLE"):  # PAD~shape~x~y~...~number, HOLE~x~y~diameter; units are 10 mil
+            i = 2 if p[0] == "PAD" else 1
+            x, y = (float(p[i]) - ox) * 0.254, (float(p[i + 1]) - oy) * 0.254
+            pads.append((p[8] if p[0] == "PAD" else "", x, y))
+    return pads
+
+
+def turn(x, y, deg):
+    """Rotate by deg counter-clockwise as seen on the board (y points down)."""
+    a = math.radians(deg)
+    return x * math.cos(a) + y * math.sin(a), -x * math.sin(a) + y * math.cos(a)
+
+
+def correction(fp, lcsc):
+    """JLCPCB rotation correction and the offset (mm, footprint frame) from the KiCad origin to the
+    point JLCPCB places by, found by fitting the KiCad pads onto the LCSC part's EasyEDA pads."""
+    o, a = fp.GetPosition(), fp.GetOrientationDegrees()
+    K = [(p.GetNumber(), *turn(pcbnew.ToMM(p.GetPosition().x - o.x), pcbnew.ToMM(p.GetPosition().y - o.y), -a)) for p in fp.Pads()]
+    E = easyeda_pads(lcsc)
+
+    def unique(pads):
+        names = [n for n, *_ in pads]
+        return {n: (x, y) for n, x, y in pads if n and names.count(n) == 1}
+
+    Ku = unique(K)
+    fits = []
+    for c in (0, 90, 180, 270):
+        Er = [(n, *turn(x, y, c)) for n, x, y in E]
+        Eu = unique(Er)
+        common = [n for n in Ku if n in Eu]
+        if len(common) >= 2:  # by pad number
+            d = [sum(Ku[n][i] - Eu[n][i] for n in common) / len(common) for i in (0, 1)]
+            err = max(math.hypot(Ku[n][0] - Eu[n][0] - d[0], Ku[n][1] - Eu[n][1] - d[1]) for n in common)
+        else:  # numbering differs (holes, shared pins): best shift that lands every EasyEDA pad on a KiCad pad
+            err, d = min((max(min(math.hypot(kx - ex - dx, ky - ey - dy) for _, kx, ky in K) for _, ex, ey in Er), [dx, dy])
+                         for _, kx0, ky0 in K for _, ex0, ey0 in Er for dx, dy in [(kx0 - ex0, ky0 - ey0)])
+        fits.append((err, c, d))
+    err, c, d = min(fits, key=lambda f: f[0])
+    assert err < 0.5, f"{fp.GetReference()}: KiCad footprint does not match {lcsc} (best fit off by {err:.2f} mm)"
+    return c, d
+
+
 def cpl(pcb, out, refs):
-    with tempfile.TemporaryDirectory() as tmp:
-        pos = Path(tmp) / "pos.csv"
-        subprocess.run([str(CLI), "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
-                        "-o", str(pos), str(pcb)], check=True, capture_output=True)
-        rows = list(csv.DictReader(open(pos, encoding="utf8")))
+    """Placement at the point and angle JLCPCB's machines use for each part (KiCad's pos-file axes:
+    y up). Parts with no LCSC number keep KiCad's origin and angle: check them in the preview."""
+    b = pcbnew.LoadBoard(str(pcb))
+    fps = {f.GetReference(): f for f in b.GetFootprints()}
+    assert set(fps) >= refs, f"in BOM, not on board: {refs - set(fps)}"
+    unchecked = []
     with open(out, "w", newline="", encoding="utf8") as f:
         w = csv.writer(f)
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
-        for r in rows:
-            if r["Ref"] in refs:  # parts JLCPCB places; anything else in the CPL makes the upload fail
-                w.writerow([r["Ref"], r["PosX"] + "mm", r["PosY"] + "mm", "Top" if r["Side"] == "top" else "Bottom", r["Rot"]])
-    assert {r["Ref"] for r in rows} >= refs, f"in BOM, not on board: {refs - {r['Ref'] for r in rows}}"
-    return len(rows)
+        for ref in sorted(refs, key=lambda r: (r.rstrip("0123456789"), int(r[len(r.rstrip("0123456789")):]))):
+            fp = fps[ref]
+            assert not fp.IsFlipped(), f"{ref} is on the bottom: add bottom-side handling"
+            lcsc = LCSC.get((fp.GetValue(), fp.GetFPID().GetLibItemName().wx_str()))
+            c, d = correction(fp, lcsc) if lcsc else (0, (0.0, 0.0))
+            if not lcsc:
+                unchecked.append(ref)
+            a = fp.GetOrientationDegrees()
+            dx, dy = turn(*d, a)
+            x, y = pcbnew.ToMM(fp.GetPosition().x) + dx, pcbnew.ToMM(fp.GetPosition().y) + dy
+            w.writerow([ref, f"{x:.4f}mm", f"{-y:.4f}mm", "Top", f"{(a + c) % 360:g}"])
+    return unchecked
 
 
 if __name__ == "__main__":
@@ -118,5 +185,6 @@ if __name__ == "__main__":
         files = gerbers(pcb, out / f"{name}-gerbers.zip",
                         copper + ["F.Paste", "B.Paste", "F.Silkscreen", "B.Silkscreen", "F.Mask", "B.Mask", "Edge.Cuts"])
         refs, matched, total = bom(name, out / f"{name}-bom.csv")
-        placed = cpl(pcb, out / f"{name}-cpl.csv", refs)
-        print(f"{name}: {len(files)} gerber/drill files, BOM {total} lines ({matched} with LCSC part), CPL {len(refs)} of {placed} placements")
+        unchecked = cpl(pcb, out / f"{name}-cpl.csv", refs)
+        print(f"{name}: {len(files)} gerber/drill files, BOM {total} lines ({matched} with LCSC part), CPL {len(refs)} parts;"
+              f" rotation unchecked (no LCSC part): {unchecked or 'none'}")

@@ -82,7 +82,7 @@ The only remaining DRC findings are library-table warnings from the local KiCad 
 
 - Order the main board as 4 layers, 1.6 mm, and the neck board as 2 layers.
 - LCSC part numbers come from the JLCPCB parts library (`LCSC` in `gen_jlc.py`), basic parts first: 34 of 36 lines on the main board and 5 of 7 on the neck. The BQ25185, TPA6132A2, MS4525DO and MP3V5004GP are not stocked by LCSC: order them through JLCPCB global sourcing or solder them by hand.
-- Rotations are KiCad's. Check every IC and connector in JLCPCB's placement preview: SOT-23, QFN and USB-C parts often need 90 or 180 degrees added.
+- Rotations and centres are fitted per part, not taken from a footprint-name table: JLCPCB places each LCSC part at the angle and origin of its EasyEDA footprint, so `gen_jlc.py` fetches that footprint (cached in `.tools/easyeda/`), fits the KiCad pads onto it, and writes the corrected angle and centre. This is why the two SOT-23-5 regulators differ: AP2112K +270°, TPS7A2033 +180°. Other corrections: AO3401A +180°, USBLC6 and PCM5102A +270°, JST PH +180°; the ESP32 module, USB-C and PJ320D centres move 2.55, 1.57 and 0.92 mm. The run stops if any fit is off by 0.5 mm or more. The four parts without an LCSC number (BQ25185, TPA6132A2, MS4525DO, MP3V5004GP) keep KiCad's angle: check them in JLCPCB's placement preview.
 
 ### Before ordering
 
