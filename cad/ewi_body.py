@@ -419,10 +419,12 @@ def add_tubing(design):
 # MP3V5004GP on the neck board (KiCad U2 at x 13, y 36.25, side port toward the mouthpiece).
 # shortcut: package and port are placeholders sized from the Case 1369 outline; check against the part.
 BITE_SENSOR = dict(centre=(0.0, P["neck_board_top"] - 36.25), size=(10.5, 7.6, 3.5), port_z=2.55)
-BITE = dict(y=(38.0, 48.0), half_w=4.8, depth=2.5, barb_x=5.0)  # pocket span above the socket top, mm
+# pocket span above the socket top, mm: 14-24 mm back from the tip, where the teeth sit and the mouthpiece is
+# thick enough that the bladder's groove keeps 1 mm of wall to the outside
+BITE = dict(y=(34.0, 44.0), half_w=4.0, depth=3.0, barb_x=5.0)
 # Bite bladder: moulded silicone, Shore 40A. A hollow pillow with a lip that snaps into an undercut groove
 # in the pocket (sealed with a bead of RTV silicone) and an outlet nipple pressed into a counterbore over
-# the bite channel. A 2.5 mm pillow with a 0.5 mm wall gives about 2 mm of squeeze before it bottoms.
+# the bite channel. A 3.6 mm pillow with a 0.5 mm wall gives about 2.5 mm of squeeze before it bottoms.
 BLADDER = dict(wall=0.5, proud=0.6, gap=0.1, lip=0.4, lip_h=0.6, nipple_r=0.8, nipple_l=1.6, bore_r=0.4,
                press=0.05)  # press: radial interference of the nipple in its counterbore
 

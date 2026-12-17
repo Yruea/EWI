@@ -76,16 +76,18 @@ Sensor positions come from `hardware/gen_pcb.py` `KEYS` and are still approximat
     placeholder sized from the datasheet outline; the second port vents into the body.
   - The back barb drains condensate down the left side, between the main board's card guides and the
     cradle ribs, and out through a hole in the shoulder. Water never runs toward the sensor or the boards.
-  - A bite bladder sits in a 2.5 mm pocket on the mouthpiece's teeth side, opposite the reed. Biting it
+  - A bite bladder sits in a 3 mm pocket on the mouthpiece's teeth side, opposite the reed, 14 to 24 mm
+    back from the tip. Biting it
     pushes air down a 1 mm channel to a third barb. The channel runs beside the breath bore and never joins it. From the barb, a line runs
     down the right side, past the breath sensor, to the side port of the MP3V5004GP bite sensor. The bite
     sensor is also a placeholder.
 
 - **Bite bladder.** Moulded silicone, Shore 40A (`BLADDER` in the script).
-  - **Shape.** A hollow pillow, 9.4 x 9.4 mm, with a 0.5 mm wall and rounded top edges. It stands about
-    0.5 mm proud of the mouthpiece and gives about 2 mm of squeeze before it bottoms.
+  - **Shape.** A hollow pillow, 7.8 x 9.8 mm and 3.6 mm tall, with a 0.5 mm wall and rounded top edges.
+    It stands about 0.5 mm proud of the mouthpiece and gives about 2.5 mm of squeeze before it bottoms.
   - **Seal.** A 0.4 mm lip round its base snaps into an undercut groove in the pocket walls, 0.6 mm high.
-    A bead of RTV silicone seals it. The groove leaves at least 1 mm of wall to the mouthpiece's outside.
+    A bead of RTV silicone seals it. The groove leaves at least 1.2 mm of wall to the mouthpiece's outside
+    (checked all round it in Fusion).
   - **Outlet.** A nipple underneath, 1.6 mm OD with a 0.8 mm bore, presses 0.05 mm into a counterbore over
     the bite channel. The air inside the bladder can reach only the channel.
   - **Making it.** Cast it in a two-part mould with a pin core for the cavity, or buy a stock silicone
