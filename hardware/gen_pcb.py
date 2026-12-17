@@ -363,10 +363,12 @@ def tidy_silk(b, W, H, size=0.8, width=0.15):
         x0, y0, x1, y1 = rect(crt(f) if crt(f).GetWidth() <= MM(W) else pads_box(f))  # module: not its antenna keepout
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         others = [r for ref, r in bodies.items() if ref != f.GetReference()]
+        t.SetTextAngleDegrees(0)
+        hh = pcbnew.ToMM(t.GetBoundingBox().GetHeight()) / 2  # text box is about twice the glyph height
         spots = []
         for s in [0] + [k * sg * 0.4 for k in range(1, 11) for sg in (1, -1)]:
-            spots += [(cx + s, y0 - size / 2 - 0.15, 0), (cx + s, y1 + size / 2 + 0.15, 0),
-                      (x0 - size / 2 - 0.15, cy + s, 90), (x1 + size / 2 + 0.15, cy + s, 90)]
+            spots += [(cx + s, y0 - hh - 0.1, 0), (cx + s, y1 + hh + 0.1, 0),
+                      (x0 - hh - 0.1, cy + s, 90), (x1 + hh + 0.1, cy + s, 90)]
         for x, y, ang in spots:
             t.SetTextAngleDegrees(ang); t.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
             r = rect(t.GetBoundingBox(), 0.05)

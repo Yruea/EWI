@@ -104,10 +104,12 @@ Main board only, for bring-up ([`docs/bringup.md`](../docs/bringup.md)). Bare pa
 
 | Pad | Net | Size | Where |
 |---|---|---|---|
-| TP1, TP2 | U0TXD, U0RXD (ESP32 TXD0/RXD0, the ESP-IDF console, 115200 baud) | 1.0 mm | 2 x 2 group right of the ESP32: TP1 top left, TP2 top right (labels on F.Fab only) |
+| TP1, TP2 | U0TXD, U0RXD (ESP32 TXD0/RXD0, the ESP-IDF console, 115200 baud) | 1.0 mm | 2 x 2 group right of the ESP32: TP1 top left, TP2 top right; each label sits under its pad |
 | TP3, TP4 | ESP_EN (short to GND to reset), GND | 1.0 mm | Below TP1, TP2 |
 | TP5-TP9 | VBUS, SYS, BAT, +3V3, GND | 1.5 mm | Row between the regulators and the charger, y = 50 mm |
 | TP10, TP11 | A3V3, GND | 1.5 mm | Right of the DAC |
+
+Reference labels are placed from their measured text box: KiCad's box for 0.8 mm text is about 1.56 mm tall, and offsetting by half the glyph height put every label spot onto small parts' own silkscreen. With that fixed, 4 labels on the main board stay on F.Fab (R12, D1, SW2, U5) instead of 12. The other boards keep their rev 0.1 labels until they are next generated.
 
 The native USB port is USB-MIDI in the firmware, so TP1/TP2 are the only way to read the boot log and crash dumps. Placing TP10/TP11 at the left edge pushed an HP_L via 0.27 mm from the board edge on every route; on the right they route clean.
 

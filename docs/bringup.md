@@ -4,7 +4,7 @@ For the first assembled main board, neck board and key boards. Work down the lis
 
 Tools: a DMM, a bench supply with a current limit (or a USB power meter), a USB-C cable, wired headphones, a computer with a MIDI monitor, and a 1S cell with a 10 k NTC.
 
-Net names are from `hardware/gen_schematics.py`. Rev 0.1 boards have no test points: measure on the capacitor pads named in each row. Rev 0.2 adds 1.5 mm test pads TP1-TP11 (silkscreen refs): TP5 VBUS, TP6 SYS, TP7 BAT, TP8 +3V3 and TP9 GND between the regulators and the charger; TP10 A3V3 and TP11 GND by the audio; TP1-TP4 serial and reset (stage 4), a 2 x 2 group right of the ESP32: TP1 U0TXD top left, TP2 U0RXD top right (no room for their labels), TP3 ESP_EN and TP4 GND below them, labelled.
+Net names are from `hardware/gen_schematics.py`. Rev 0.1 boards have no test points: measure on the capacitor pads named in each row. Rev 0.2 adds 1.5 mm test pads TP1-TP11 (silkscreen refs): TP5 VBUS, TP6 SYS, TP7 BAT, TP8 +3V3 and TP9 GND between the regulators and the charger; TP10 A3V3 and TP11 GND by the audio; TP1-TP4 serial and reset (stage 4), a 2 x 2 group right of the ESP32: TP1 U0TXD top left, TP2 U0RXD top right, TP3 ESP_EN and TP4 GND below them; each label sits under its pad.
 
 ## 1. Before any power
 
