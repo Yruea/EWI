@@ -228,7 +228,7 @@ cad/             Fusion body script (ewi_body.py) and board STEP files
 media/           board and body renders
 ```
 
-Where to start: [requirements](docs/SPEC.md) · [research report](reports/EWI%20hardware%20requirements%20and%20parts.md) · [block diagram](docs/block-diagram.md) · [hardware](hardware/README.md) · [firmware](firmware/README.md) · [simulation](sim/README.md) · [bring-up](docs/bringup.md)
+Where to start: [status](docs/STATUS.md) · [requirements](docs/SPEC.md) · [research report](reports/EWI%20hardware%20requirements%20and%20parts.md) · [block diagram](docs/block-diagram.md) · [hardware](hardware/README.md) · [firmware](firmware/README.md) · [simulation](sim/README.md) · [bring-up](docs/bringup.md)
 
 ## Demo
 
