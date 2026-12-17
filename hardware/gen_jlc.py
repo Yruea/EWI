@@ -16,12 +16,49 @@ import pcbnew
 
 from gen_pcb import CLI, HERE, netlist
 
-# (value, footprint) -> LCSC part, checked against the JLCPCB parts library. Lines without one
-# upload with an empty "LCSC Part #": match them in JLCPCB's BOM review or fill them in here.
+# (value, footprint) -> LCSC part, looked up in the JLCPCB parts library on 2026-12-16 (basic parts
+# first, then the in-stock part named in the schematic). Not in the library, so no number: BQ25185,
+# TPA6132A2, MS4525DO, MP3V5004GP. Those lines need JLCPCB global sourcing or hand soldering.
 LCSC = {
-    ("10k", "R_0402_1005Metric"): "C25744",     # basic, 0402WGF1002TCE
-    ("100n", "C_0402_1005Metric"): "C1525",     # basic, CL05B104KO5NNNC 16 V
-    ("AP2112K-3.3", "SOT-23-5"): "C51118",      # AP2112K-3.3TRG1
+    # resistors, 0402 1% thick film unless noted
+    ("10", "R_0402_1005Metric"): "C25077",            # basic
+    ("1k", "R_0402_1005Metric"): "C11702",            # basic
+    ("4.7k", "R_0402_1005Metric"): "C25900",          # basic
+    ("5.1k", "R_0402_1005Metric"): "C25905",          # basic
+    ("10k", "R_0402_1005Metric"): "C25744",           # basic
+    ("18k", "R_0402_1005Metric"): "C25762",           # preferred
+    ("100k", "R_0402_1005Metric"): "C25741",          # basic
+    ("1M", "R_0402_1005Metric"): "C26083",            # basic
+    ("33", "R_1206_3216Metric"): "C25375",            # 5 %
+    # capacitors, X5R/X7R
+    ("470p", "C_0402_1005Metric"): "C26412",          # 50 V
+    ("10n", "C_0402_1005Metric"): "C15195",           # basic, 50 V
+    ("100n", "C_0402_1005Metric"): "C1525",           # basic, 16 V
+    ("330n", "C_0402_1005Metric"): "C107013",         # 10 V
+    ("1u", "C_0603_1608Metric"): "C15849",            # basic, 50 V
+    ("2.2u", "C_0603_1608Metric"): "C23630",          # basic, 16 V
+    ("4.7u", "C_0805_2012Metric"): "C1779",           # basic, 25 V
+    ("10u", "C_0805_2012Metric"): "C15850",           # basic, 25 V
+    ("Status", "LED_0603_1608Metric"): "C12624",      # KT-0603G green
+    # semiconductors
+    ("AO3401A", "SOT-23"): "C15127",                  # basic
+    ("AP2112K-3.3", "SOT-23-5"): "C51118",
+    ("TPS7A2033PDBV", "SOT-23-5"): "C2862740",
+    ("USBLC6-2SC6", "SOT-23-6"): "C7519",             # ST
+    ("PCM5102A", "TSSOP-20_4.4x6.5mm_P0.65mm"): "C107671",
+    ("ESP32-S3-MINI-1-N8", "ESP32-S2-MINI-1"): "C2913206",
+    # connectors and switches
+    ("USB-C", "USB_C_Receptacle_HRO_TYPE-C-31-M-12"): "C165948",
+    ("Headphones", "Jack_3.5mm_PJ320D_Horizontal"): "C431535",
+    ("MIDI OUT (TRS-A)", "Jack_3.5mm_PJ320D_Horizontal"): "C431535",
+    ("Battery 1S 2000 mAh, 10k NTC", "JST_PH_S3B-PH-SM4-TB_1x03-1MP_P2.00mm_Horizontal"): "C265101",
+    ("OLED SSD1306 128x64", "JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"): "C160404",
+    ("To neck board", "JST_SH_SM05B-SRSS-TB_1x05-1MP_P1.00mm_Horizontal"): "C136657",
+    ("To main board", "JST_SH_SM05B-SRSS-TB_1x05-1MP_P1.00mm_Horizontal"): "C136657",
+    ("To upper key board", "JST_SH_SM07B-SRSS-TB_1x07-1MP_P1.00mm_Horizontal"): "C160406",
+    ("To lower key board", "JST_SH_SM07B-SRSS-TB_1x07-1MP_P1.00mm_Horizontal"): "C160406",
+    ("Power", "SW_SPDT_PCM12"): "C221841",            # PCM12SMTR
+    **{(v, "SW_SPST_TL3342"): "C2886894" for v in ("MENU / BOOT", "UP", "DOWN")},  # TL3342F260QG
 }
 
 

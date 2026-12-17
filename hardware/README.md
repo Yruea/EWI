@@ -81,8 +81,7 @@ The only remaining DRC findings are library-table warnings from the local KiCad 
 | `<board>-cpl.csv` | `Designator, Mid X, Mid Y, Layer, Rotation` in mm, only for parts in the BOM. |
 
 - Order the main board as 4 layers, 1.6 mm, and the neck board as 2 layers.
-- LCSC part numbers are filled in only for parts checked against the JLCPCB library: 10k 0402 (C25744), 100n 0402 (C1525) and the AP2112K-3.3 (C51118). The other lines need matching in JLCPCB's BOM review, or adding to `LCSC` in `gen_jlc.py`.
-- The MS4525DO and MP3V5004GP on the neck board are likely not in the JLCPCB library and may need to be supplied by hand.
+- LCSC part numbers come from the JLCPCB parts library (`LCSC` in `gen_jlc.py`), basic parts first: 34 of 36 lines on the main board and 5 of 7 on the neck. The BQ25185, TPA6132A2, MS4525DO and MP3V5004GP are not stocked by LCSC: order them through JLCPCB global sourcing or solder them by hand.
 - Rotations are KiCad's. Check every IC and connector in JLCPCB's placement preview: SOT-23, QFN and USB-C parts often need 90 or 180 degrees added.
 
 ### Before ordering
