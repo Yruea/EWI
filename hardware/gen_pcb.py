@@ -63,7 +63,7 @@ BOARDS = {
         },
         # (x0, y0, x1, y1): refs packed left to right, top to bottom, around parts already placed
         regions=[
-            ((0.3, 6, 8, 21), ["R10", "R11", "R12", "D1"]),
+            ((0.8, 6, 8, 21), ["R10", "R11", "R12", "D1"]),
             ((24, 6, 31.7, 21), ["R13", "R14", "R15", "R16", "R17"]),
             ((10.6, 61.8, 25.2, 67), ["R5", "R6", "R7", "R8", "C4"]),
             ((10, 78.5, 24, 83.5), ["C19", "C21"]),
@@ -193,13 +193,18 @@ def build(name, cfg):
 
     def box(fp):
         """Occupied area (x0, y0, x1, y1) mm: the courtyard, or for a module whose courtyard
-        includes its antenna keepout (wider than the board), its pads plus 0.5 mm."""
+        includes its antenna keepout (wider than the board), its pads plus 0.5 mm.
+        Silkscreen that pokes out of the courtyard (pin-1 marks) counts too."""
         c = crt(fp)
         if c.GetWidth() > MM(W):
             c = fp.Pads()[0].GetBoundingBox()
             for p in fp.Pads():
                 c.Merge(p.GetBoundingBox())
             c.Inflate(MM(0.5))
+        else:
+            for g in fp.GraphicalItems():
+                if g.GetLayer() == pcbnew.F_SilkS:
+                    c.Merge(g.GetBoundingBox())
         return [pcbnew.ToMM(v) for v in (c.GetLeft(), c.GetTop(), c.GetRight(), c.GetBottom())]
 
     def free(ref, gap):
@@ -276,10 +281,62 @@ def build(name, cfg):
         for x, y in [(0.5, 0.5), (W - 0.5, 0.5), (W - 0.5, H - 0.5), (0.5, H - 0.5)]:
             ol.Append(MM(x), MM(y))
         b.Add(z)
+    tidy_silk(b, W, H)
     b.BuildConnectivity()
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     pcbnew.SaveBoard(str(path), b)
     return path
+
+
+def tidy_silk(b, W, H, size=0.8, width=0.15):
+    """Reference labels at JLCPCB's minimum legible size, each at the first spot beside its part
+    that is clear of pads, silkscreen, other parts and other labels. A label with no such spot
+    moves to F.Fab, so it still shows on the assembly drawing."""
+    def rect(bb, grow=0.0):
+        return (pcbnew.ToMM(bb.GetLeft()) - grow, pcbnew.ToMM(bb.GetTop()) - grow,
+                pcbnew.ToMM(bb.GetRight()) + grow, pcbnew.ToMM(bb.GetBottom()) + grow)
+
+    def hits(r, rs):
+        return any(r[0] < o[2] and o[0] < r[2] and r[1] < o[3] and o[1] < r[3] for o in rs)
+
+    fps = sorted(b.GetFootprints(), key=lambda f: crt(f).GetArea())  # small parts have fewest spots: first
+    taken = [rect(p.GetBoundingBox(), 0.15) for f in fps for p in f.Pads()]
+    taken += [rect(g.GetBoundingBox(), 0.1) for f in fps for g in f.GraphicalItems() if g.GetLayer() == pcbnew.F_SilkS]
+    def pads_box(f):  # the part's pads and the body between them; courtyards would leave no room between parts
+        bb = f.Pads()[0].GetBoundingBox()
+        for p in f.Pads():
+            bb.Merge(p.GetBoundingBox())
+        return bb
+
+    bodies = {f.GetReference(): rect(pads_box(f), 0.1) for f in fps}
+    for f in fps:  # fab clips silk at the edge anyway: pull outline lines (the module's) back from it
+        for g in list(f.GraphicalItems()):
+            if g.GetLayer() == pcbnew.F_SilkS and g.GetClass() == "PCB_SHAPE" and g.GetShape() == pcbnew.SHAPE_T_SEGMENT:
+                for get, put in ((g.GetStart, g.SetStart), (g.GetEnd, g.SetEnd)):
+                    v = get()
+                    put(pcbnew.VECTOR2I(min(max(v.x, MM(0.2)), MM(W - 0.2)), min(max(v.y, MM(0.2)), MM(H - 0.2))))
+    hidden = []
+    for f in fps:
+        t = f.Reference()
+        t.SetLayer(pcbnew.F_SilkS); t.SetTextSize(pcbnew.VECTOR2I(MM(size), MM(size))); t.SetTextThickness(MM(width))
+        x0, y0, x1, y1 = rect(crt(f) if crt(f).GetWidth() <= MM(W) else pads_box(f))  # module: not its antenna keepout
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        others = [r for ref, r in bodies.items() if ref != f.GetReference()]
+        spots = []
+        for s in [0] + [k * sg * 0.4 for k in range(1, 11) for sg in (1, -1)]:
+            spots += [(cx + s, y0 - size / 2 - 0.15, 0), (cx + s, y1 + size / 2 + 0.15, 0),
+                      (x0 - size / 2 - 0.15, cy + s, 90), (x1 + size / 2 + 0.15, cy + s, 90)]
+        for x, y, ang in spots:
+            t.SetTextAngleDegrees(ang); t.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+            r = rect(t.GetBoundingBox(), 0.05)
+            if r[0] > 0.3 and r[1] > 0.3 and r[2] < W - 0.3 and r[3] < H - 0.3 and not hits(r, taken + others):
+                taken.append(r)
+                break
+        else:
+            t.SetLayer(pcbnew.F_Fab); t.SetTextAngleDegrees(0); t.SetPosition(pcbnew.VECTOR2I(MM(cx), MM(cy)))
+            hidden.append(f.GetReference())
+    if hidden:
+        print(f"{b.GetFileName()}: labels moved to F.Fab, no room on silk: {hidden}")
 
 
 def freeroute(path, passes, stage, extra_env):

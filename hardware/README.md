@@ -52,7 +52,7 @@ The drawing style is label-based: every pin has a short wire and a net label, so
 | Main | 32 x 110 mm | 4: F signal, In1 GND plane, In2 signal, B signal | Fully routed, 0 DRC errors, 0 parity errors |
 | Neck | 26 x 52 mm | 2: F signal, B GND pour | Fully routed, 0 DRC errors, 0 parity errors |
 
-The remaining DRC findings are silkscreen overlaps and library-table warnings from the local KiCad setup.
+The only remaining DRC findings are library-table warnings from the local KiCad setup.
 
 - Main board is 32 mm wide, not 30: USB-C and two PJ320D jacks need about 31 mm across the bottom edge.
 - Placement: ICs and connectors have fixed coordinates (`fixed`). Each decoupling capacitor and pin resistor is placed against its pin (`near`): outside the pin's side of the part, nearest free spot first. All 28 sit within 3.8 mm of their pin, most within 2 mm. Leftover passives are packed into regions around them.
@@ -60,14 +60,15 @@ The remaining DRC findings are silkscreen overlaps and library-table warnings fr
 - Tracks: signals 0.15 mm, power 0.3 mm (500 mA input, 300 mA charge). Every power track is 0.3 mm except escapes under 1 mm at the BQ25185's 0.4 mm pitch pins.
 - Freerouting's necked retry routes a whole power connection at 0.15 mm when one end is a fine-pitch pin. A cap right at the pin keeps that connection short. BAT from C3 to the battery connector is drawn by the script on B.Cu (`hand`), because C3's GND pad sits in the direct path. After routing, `widen_power` widens leftover thin power segments as far as DRC allows. The run reports any power track under 0.3 mm that is longer than 1.5 mm.
 - Freerouting's optimizer is multi-threaded, so each run gives a different board. The script routes up to 5 times (`EWI_TRIES`) and keeps the first clean try, or the best one.
+- Silkscreen: `tidy_silk` sets every reference label to 0.8 mm text with a 0.15 mm stroke, the smallest JLCPCB prints legibly. It puts each label at the first spot beside its part that is clear of pads, silkscreen, other parts and other labels. Labels with no free spot move to F.Fab, so they still show on the assembly drawing: C3, C9, C10, C11, R12, R15, SW2 and U5 on the main board, and C4 on the neck. ESP32 outline lines are pulled 0.2 mm back from the board edge.
 - Freerouting router settings only take effect as environment variables (`FREEROUTING__ROUTER__...`); it ignores the command-line forms.
 - Antenna end of the ESP32 module sits at the top board edge. The footprint's keepout keeps all copper out above it.
 - PJ320D jacks are 4-pole. A TRS plug's sleeve touches both R2 and S, so both connect to GND in the schematic.
 - Key boards wait for key positions measured on a real alto (SPEC M4).
 
-### To fix by hand before ordering
+### Before ordering
 
-- Tidy silkscreen: reference labels overlap each other and pads.
+- Look over the label positions in KiCad. A few labels in dense spots sit up to 4 mm from their part.
 
 ## Changes from the block diagram
 
