@@ -208,8 +208,8 @@ Details, build and test commands: [firmware README](firmware/README.md).
 - [x] Block diagram, schematics, PCB layouts (rev 0.2), JLCPCB order files and review
 - [x] Firmware: control loop, synth, USB/BLE/TRS MIDI, menu, battery, latency test, diagnostics
 - [x] Body in Autodesk Fusion: printed sections with spigot joints, 22 working keys over the hall sensors, mouthpiece, boards and battery mounted ([cad](cad/README.md))
-- [x] Breath and drain tubing: mouthpiece barbs to the breath sensor, drain out of the shoulder
-- [ ] Bite line to the bite sensor
+- [x] Breath, bite and drain tubing: mouthpiece barbs to the breath and bite sensors, drain out of the shoulder
+- [ ] Bite bladder: moulded silicone part and its seal
 - [ ] Measure key positions on a real alto; move the key board sensors to match
 - [ ] Mounting holes once the body defines them; then order boards
 - [ ] Bring-up ([checklist](docs/bringup.md)), measured latency, battery rundown

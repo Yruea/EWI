@@ -261,6 +261,51 @@ BREATH_SENSOR = dict(centre=(0.0, P["neck_board_top"] - 12.745), size=(10.0, 10.
 DRAIN_X, DRAIN_Z = -22.0, -6.8  # left side, between the main board's card guides (top z -8.5) and the cradle ribs (bottom z -5)
 
 
+def _ycyl(c, x, z, y0, y1, r, op, target=None):
+    """Cylinder along Y from y0 to y1 in component c."""
+    pin = c.constructionPlanes.createInput()
+    pin.setByOffset(c.xZConstructionPlane, val((y0 + y1) / 2))
+    pl = c.constructionPlanes.add(pin)
+    pl.isLightBulbOn = False
+    sk = c.sketches.add(pl)
+    sk.sketchCurves.sketchCircles.addByCenterRadius(sk.modelToSketchSpace(pt(x, (y0 + y1) / 2, z)), mm(r))
+    sk.isLightBulbOn = False
+    ei = c.features.extrudeFeatures.createInput(sk.profiles.item(0), op)
+    ei.setSymmetricExtent(val(abs(y1 - y0)), True)
+    if target:
+        ei.participantBodies = [target]
+    return c.features.extrudeFeatures.add(ei)
+
+
+def _box(c, x0, x1, y0, y1, z0, z1, op, target=None):
+    """Axis-aligned box from model-space limits in component c."""
+    sk = c.sketches.add(c.xYConstructionPlane)
+    sk.isLightBulbOn = False
+    sk.sketchCurves.sketchLines.addTwoPointRectangle(sk.modelToSketchSpace(pt(x0, y0)), sk.modelToSketchSpace(pt(x1, y1)))
+    ei = c.features.extrudeFeatures.createInput(sk.profiles.item(0), op)
+    ei.startExtent = adsk.fusion.OffsetStartDefinition.create(val(z0))
+    ei.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(z1 - z0)), adsk.fusion.ExtentDirections.PositiveExtentDirection)
+    if target:
+        ei.participantBodies = [target]
+    return c.features.extrudeFeatures.add(ei)
+
+
+def _tube(tc, points, name, ap):
+    """Hollow silicone tube along a fitted spline through model-space points."""
+    sk = tc.sketches.add(tc.xYConstructionPlane)
+    sk.isLightBulbOn = False
+    col = adsk.core.ObjectCollection.create()
+    for p in points:
+        col.add(sk.modelToSketchSpace(pt(*p)))
+    path = tc.features.createPath(sk.sketchCurves.sketchFittedSplines.add(col), False)
+    pi = tc.features.pipeFeatures.createInput(path, adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+    pi.sectionSize = val(TUBE["od"])
+    pi.sectionThickness = val(TUBE["wall"])
+    b = tc.features.pipeFeatures.add(pi).bodies.item(0)
+    b.name, b.appearance = name, ap
+    return b
+
+
 def add_tubing(design):
     """Breath line from the mouthpiece to the MS4525DO, and a drain line from the mouthpiece out of the shoulder.
 
@@ -280,35 +325,8 @@ def add_tubing(design):
     body = occ["Body"].component
     tc = root.occurrences.addNewComponent(adsk.core.Matrix3D.create()).component
     tc.name = "Tubing"
-
-    def ycyl(c, x, z, y0, y1, r, op, target=None):
-        """Cylinder along Y from y0 to y1."""
-        pin = c.constructionPlanes.createInput()
-        pin.setByOffset(c.xZConstructionPlane, val((y0 + y1) / 2))
-        pl = c.constructionPlanes.add(pin)
-        pl.isLightBulbOn = False
-        sk = c.sketches.add(pl)
-        sk.sketchCurves.sketchCircles.addByCenterRadius(sk.modelToSketchSpace(pt(x, (y0 + y1) / 2, z)), mm(r))
-        sk.isLightBulbOn = False
-        ei = c.features.extrudeFeatures.createInput(sk.profiles.item(0), op)
-        ei.setSymmetricExtent(val(abs(y1 - y0)), True)
-        if target:
-            ei.participantBodies = [target]
-        return c.features.extrudeFeatures.add(ei)
-
-    def tube(points, name):
-        sk = tc.sketches.add(tc.xYConstructionPlane)
-        sk.isLightBulbOn = False
-        col = adsk.core.ObjectCollection.create()
-        for p in points:
-            col.add(sk.modelToSketchSpace(pt(*p)))
-        path = tc.features.createPath(sk.sketchCurves.sketchFittedSplines.add(col), False)
-        pi = tc.features.pipeFeatures.createInput(path, NEW)
-        pi.sectionSize = val(TUBE["od"])
-        pi.sectionThickness = val(TUBE["wall"])  # hollow tube
-        b = tc.features.pipeFeatures.add(pi).bodies.item(0)
-        b.name, b.appearance = name, AP("Pearl ivory")  # translucent-white silicone look
-        return b
+    ycyl = _ycyl
+    tube = lambda points, name: _tube(tc, points, name, AP("Pearl ivory"))  # translucent-white silicone look
 
     # mouthpiece: bore from the tip into a plenum at the base, two barbs below it
     mpb = mp.bRepBodies.itemByName("Mouthpiece")
@@ -347,6 +365,83 @@ def add_tubing(design):
     shell = body.bRepBodies.itemByName("Bottom shell")
     ycyl(body, dx, dz, -1.0, P["wall"] + 1.0, TUBE["od"] / 2 + 0.2, CUT, shell)
     return tc
+
+
+# MP3V5004GP on the neck board (KiCad U2 at x 13, y 36.25, side port toward the mouthpiece).
+# shortcut: package and port are placeholders sized from the Case 1369 outline; check against the part.
+BITE_SENSOR = dict(centre=(0.0, P["neck_board_top"] - 36.25), size=(10.5, 7.6, 3.5), port_z=2.55)
+BITE = dict(y=(38.0, 48.0), half_w=4.8, depth=1.5, barb_x=5.0)  # pad span above the socket top, mm
+
+
+def add_bite_line(design):
+    """Bite pad on the mouthpiece's teeth side (+Z, opposite the reed) with a sealed line to the MP3V5004GP.
+
+    Biting squeezes the pad (a sealed silicone bladder in the real part, 0.5 mm wall); the pressure rise runs
+    down a 1 mm channel in the mouthpiece, kept apart from the breath bore, to a third barb at its base and
+    on to the bite sensor's side port. Works on a finished design, after add_tubing.
+    """
+    root = design.rootComponent
+    occ = {o.component.name: o for o in root.occurrences}
+    AP = design.appearances.itemByName
+    NEW = adsk.fusion.FeatureOperations.NewBodyFeatureOperation
+    JOIN = adsk.fusion.FeatureOperations.JoinFeatureOperation
+    CUT = adsk.fusion.FeatureOperations.CutFeatureOperation
+    top = P["sections"][-1][0]
+    base = top - 12.0
+    mp = occ["Mouthpiece"].component
+    tc = occ["Tubing"].component
+    mpb = mp.bRepBodies.itemByName("Mouthpiece")
+
+    # pad pocket: flat floor 1.5 mm under the crown of the teeth side, open upward
+    y0, y1 = top + BITE["y"][0], top + BITE["y"][1]
+    t = (BITE["y"][0] + BITE["y"][1]) / 2 / 58.0  # mouthpiece loft runs 58 mm, rz 12 -> 4.5
+    crown = 12.0 + (4.5 - 12.0) * t
+    floor = crown - BITE["depth"]
+    hw = BITE["half_w"]
+    _box(mp, -hw, hw, y0, y1, floor, crown + 5.0, CUT, mpb)
+    pad = _box(mp, -hw + 0.2, hw - 0.2, y0 + 0.2, y1 - 0.2, floor, crown + 0.6, NEW).bodies.item(0)
+    try:
+        fi = mp.features.filletFeatures.createInput()
+        topf = max(pad.faces, key=lambda f: f.centroid.z)
+        fi.addConstantRadiusEdgeSet(adsk.core.ObjectCollection.createWithArray(list(topf.edges)), val(1.2), True)
+        mp.features.filletFeatures.add(fi)
+    except RuntimeError:
+        pass  # shortcut: square-edged pad if the fillet does not fit
+    pad = mp.bRepBodies.item(mp.bRepBodies.count - 1)
+    pad.name, pad.appearance = "bite pad", AP("Rubber")
+
+    # channel: up the mouthpiece beside the breath bore, then across to the pad floor
+    bx, ym = BITE["barb_x"], (y0 + y1) / 2
+    _ycyl(mp, bx, 0, base - 5.0, base + 0.2, 1.0, JOIN, mpb)  # third barb
+    _ycyl(mp, bx, 0, base - 5.5, ym + 0.5, 0.5, CUT, mpb)
+    sk = mp.sketches.add(mp.xYConstructionPlane)
+    sk.isLightBulbOn = False
+    sk.sketchCurves.sketchCircles.addByCenterRadius(sk.modelToSketchSpace(pt(bx * 0.5, ym)), mm(0.5))
+    ei = mp.features.extrudeFeatures.createInput(sk.profiles.item(0), CUT)
+    ei.startExtent = adsk.fusion.OffsetStartDefinition.create(val(-0.5))
+    ei.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(floor + 1.0)), adsk.fusion.ExtentDirections.PositiveExtentDirection)
+    ei.participantBodies = [mpb]
+    mp.features.extrudeFeatures.add(ei)
+    sk = mp.sketches.add(mp.yZConstructionPlane)  # short cross bore joining the two
+    sk.isLightBulbOn = False
+    sk.sketchCurves.sketchCircles.addByCenterRadius(sk.modelToSketchSpace(pt(0, ym, 0)), mm(0.5))
+    ei = mp.features.extrudeFeatures.createInput(sk.profiles.item(0), CUT)
+    ei.startExtent = adsk.fusion.OffsetStartDefinition.create(val(bx * 0.5 - 0.5))
+    ei.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(bx * 0.5 + 1.0)), adsk.fusion.ExtentDirections.PositiveExtentDirection)
+    ei.participantBodies = [mpb]
+    mp.features.extrudeFeatures.add(ei)
+
+    # bite sensor placeholder and its side port
+    (cx, cy), (sw, sl, sh) = BITE_SENSOR["centre"], BITE_SENSOR["size"]
+    pz = BITE_SENSOR["port_z"]
+    b = _box(tc, cx - sw / 2, cx + sw / 2, cy - sl / 2, cy + sl / 2, 0.8, 0.8 + sh, NEW).bodies.item(0)
+    b.name, b.appearance = "MP3V5004GP (placeholder)", AP("Glass")
+    b = _ycyl(tc, cx, pz, cy + sl / 2 - 0.5, cy + sl / 2 + 4.5, 1.2, NEW).bodies.item(0)
+    b.name, b.appearance = "MP3V5004GP port", AP("Nickel")
+    port_y = cy + sl / 2 + 2.5
+    # down the +X side, clear of the breath sensor and its tube, then in to the port
+    _tube(tc, [(bx, base - 2.0, 0), (bx + 1.5, base - 13.0, 2.0), (9.0, base - 28.0, 4.0), (9.0, cy + 21.0, 4.5),
+               (6.0, port_y + 6.0, 3.2), (0.5, port_y + 2.5, pz), (0, port_y, pz)], "bite tube", AP("Pearl ivory"))
 
 
 def run(_context: str):
@@ -980,6 +1075,7 @@ def run(_context: str):
     block(bat, -bw_ / 2, bw_ / 2, by0, by0 + blen, bz0, bz0 + bt, AP["Glass"], "103450 cell")
 
     add_tubing(design)
+    add_bite_line(design)
 
     for c in design.allComponents:  # show solids only
         for s in c.sketches:
