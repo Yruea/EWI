@@ -450,8 +450,9 @@ def _piping_parts(c, loop, dia, ap, name, parts, NEW):
 # bladder. Crook: l1 straight, an arc of radius r through theta degrees, then l3 straight. Its sections are
 # (s, half-width, top, bottom, bottom n). The tip is built straight at y = stage, then moved onto the bent axis.
 MOUTH = dict(theta=18.0, l1=4.0, r=50.0, l3=4.0, stage=1000.0,
-             crook=((0.0, 13.0, 12.0, 12.0, 2.0), (1.0, 11.5, 11.5, 11.5, 2.0)),  # s as a fraction of the crook
-             tip=((-1.0, 11.5, 11.5, 11.5, 2.0), (14.0, 12.0, 12.0, 11.0, 2.5), (30.0, 11.6, 10.5, 8.0, 4.0),
+             crook=((0.0, 13.0, 12.0, 12.0, 2.0), (1.0, 12.0, 12.0, 12.0, 2.0)),  # s as a fraction of the crook
+             # the tip starts flush on the crook's end section and carries on its taper, so no crease at the joint
+             tip=((0.0, 12.0, 12.0, 12.0, 2.0), (14.0, 11.6, 12.0, 11.4, 2.5), (30.0, 11.2, 10.5, 8.0, 4.0),
                   (46.0, 10.2, 7.5, 5.2, 6.0), (58.0, 8.6, 3.6, 2.6, 8.0)))
 
 
