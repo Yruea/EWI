@@ -1384,6 +1384,10 @@ def run(_context: str):
             cradle.append(block(body_c, min(side * (bw_ / 2 + 1.0), side * xw), max(side * (bw_ / 2 + 1.0), side * xw),
                                 yy, yy + 4, bz0 + 4, bz0 + 6, AP["Chassis maroon"], "cradle rib"))
     combine(body_c, shell_at(by0), cradle, JOIN, keep=False)
+    # 0.2 mm all round the cell: the main board's card guides reach 0.5 mm above the cell's floor
+    clear = block(body_c, -bw_ / 2 - 0.2, bw_ / 2 + 0.2, by0 - 0.2, by0 + blen + 0.2, bz0 - 0.2, bz0 + bt + 0.2,
+                  AP["Chassis maroon"], "cell clearance")
+    combine(body_c, shell_at(by0), [clear], CUT, keep=False)
 
     # --- engraving: brass-filled logo along the bottom deck, port labels on the shoulder ----------------
     def text_along(c, plane, start, end, text, height):

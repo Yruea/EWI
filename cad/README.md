@@ -121,10 +121,12 @@ Sensor positions come from `hardware/gen_pcb.py` `KEYS` and are still approximat
   counterbore sinks each brass head so a short screw reaches: M2 x 8 for the main board, M2 x 10 for the rest.
   `board_mounts` places them from `MOUNTS` in `hardware/gen_pcb.py`. The pillars clear the drain tube, the
   battery and every joint.
+- **Battery cradle.** The 103450 cell sits in a cradle with 0.2 mm clear all round. The cradle is cut back where
+  the main board's card guides reached 0.5 mm into the cell's underside; each guide keeps a 0.7 mm lip over
+  its slot.
 
 ## Not done yet
 
-- The battery overlaps the bottom shell by about 71 mm³ at y 20-70: check the cradle against the 103450 cell.
 
 - Fit a real MS4525DO to confirm its port height, which was scaled off the drawing.
 - Cast a test bladder and tune its wall and hardness against the bite sensor's range.
