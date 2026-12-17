@@ -8,7 +8,7 @@ Legend: **D** = decided by Shane. **T** = target from research, change if measur
 
 | ID | Requirement | Status |
 |---|---|---|
-| P1 | Saxophone-shaped body (curved neck and bell, YDS-150 / AE-30 class), played with sax fingering | D |
+| P1 | Straight body like a Roland Aerophone (YDS-150 / AE-30 class), with an alto-style mouthpiece on a crook bent 18° toward the player and a brass bell at the foot; played with sax fingering | D (2026-12-17; was "saxophone-shaped body, curved neck and bell") |
 | P2 | Makes its own sound: onboard synth with headphone output | D |
 | P3 | Also works as a MIDI controller for any synth or DAW | D |
 | P4 | Expression: breath plus bite sensor. No pitch-bend plates, octave rollers or IMU | D |
