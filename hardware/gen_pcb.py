@@ -76,7 +76,8 @@ BOARDS = {
             ((22.5, 77, 31.2, 86), ["TP10", "TP11"], 1.0),
         ],
         # C3's GND pad sits between its BAT pad and J2: take BAT to the battery at 0.3 mm on B.Cu
-        hand=[("BAT", ("C3", "1"), ("J2", "1"), 0.6, 0.3, 0.3, 1.0)]),
+        hand=[("BAT", ("C3", "1"), ("J2", "1"), 0.6, 0.3, 0.3, 1.0)],
+        silk_first=["D1"]),  # the status LED is named in docs/bringup.md
     "ewi-neck": dict(
         size=(26, 52), layers=2, planes={"B.Cu": "GND"},
         fixed={"U1": (13, None, "top"), "U2": (13, 33, "top"), "J1": (13, None, "bottom")},
@@ -322,14 +323,14 @@ def build(name, cfg):
         for x, y in [(0.5, 0.5), (W - 0.5, 0.5), (W - 0.5, H - 0.5), (0.5, H - 0.5)]:
             ol.Append(MM(x), MM(y))
         b.Add(z)
-    tidy_silk(b, W, H)
+    tidy_silk(b, W, H, first=cfg.get("silk_first", ()))
     b.BuildConnectivity()
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     pcbnew.SaveBoard(str(path), b)
     return path
 
 
-def tidy_silk(b, W, H, size=0.8, width=0.15):
+def tidy_silk(b, W, H, size=0.8, width=0.15, first=()):
     """Reference labels at JLCPCB's minimum legible size, each at the first spot beside its part
     that is clear of pads, silkscreen, other parts and other labels. A label with no such spot
     moves to F.Fab, so it still shows on the assembly drawing."""
@@ -340,7 +341,8 @@ def tidy_silk(b, W, H, size=0.8, width=0.15):
     def hits(r, rs):
         return any(r[0] < o[2] and o[0] < r[2] and r[1] < o[3] and o[1] < r[3] for o in rs)
 
-    fps = sorted(b.GetFootprints(), key=lambda f: crt(f).GetArea())  # small parts have fewest spots: first
+    # labels in `first` (wanted on the board) pick spots before the rest; then small parts, which have fewest spots
+    fps = sorted(b.GetFootprints(), key=lambda f: (f.GetReference() not in first, crt(f).GetArea()))
     taken = [rect(p.GetBoundingBox(), 0.15) for f in fps for p in f.Pads()]
     taken += [rect(g.GetBoundingBox(), 0.1) for f in fps for g in f.GraphicalItems() if g.GetLayer() == pcbnew.F_SilkS]
     def pads_box(f):  # the part's pads and the body between them; courtyards would leave no room between parts
