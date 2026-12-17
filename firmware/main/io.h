@@ -18,3 +18,7 @@ float bite_read(void);  // 0-1 of the ADC range
 void midi_init(void);
 // Sends one channel message to USB-MIDI (when a host is connected) and the TRS jack.
 void midi_send(uint8_t status, uint8_t d1, uint8_t d2);
+
+void audio_init(void);
+// Plays one channel message on the onboard synth.
+void audio_midi(uint8_t status, uint8_t d1, uint8_t d2);

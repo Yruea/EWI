@@ -1,5 +1,5 @@
-// EWI firmware: 1 kHz control loop. Keys and breath in, MIDI out over USB and TRS.
-// Not yet here: onboard synth (I2S), BLE-MIDI, OLED menu, battery and charger status.
+// EWI firmware: 1 kHz control loop. Keys and breath in, MIDI out over USB and TRS and to the onboard synth.
+// Not yet here: synth presets, BLE-MIDI, OLED menu, battery and charger status.
 #include <math.h>
 
 #include "esp_log.h"
@@ -32,6 +32,13 @@ static float breath_raw(void)
     return pa;
 }
 
+// every message goes to the outputs and the onboard synth alike
+static void send(uint8_t status, uint8_t d1, uint8_t d2)
+{
+    midi_send(status, d1, d2);
+    audio_midi(status, d1, d2);
+}
+
 static void control_task(void *arg)
 {
     // zero both pressure sensors at power-on: nobody is blowing or biting yet
@@ -56,11 +63,11 @@ static void control_task(void *arg)
 
         breath_read_pa(&pa);  // keeps the last good value on a stale or missed reading
         float breath = ewi_lowpass_step(&lp, fmaxf(0.0f, (pa - breath_zero) / BREATH_FULL_PA));
-        ewi_voice_update(&voice, breath, note, midi_send);
+        ewi_voice_update(&voice, breath, note, send);
 
         int bend = ewi_bite_bend(bite_read(), bite_rest, BITE_DEPTH) >> 4 << 4;  // drop ADC noise bits
         if (bend != last_bend) {
-            midi_send(0xE0 | voice.channel, bend & 0x7F, bend >> 7);
+            send(0xE0 | voice.channel, bend & 0x7F, bend >> 7);
             last_bend = bend;
         }
     }
@@ -72,5 +79,6 @@ void app_main(void)
     breath_init();
     bite_init();
     midi_init();
+    audio_init();
     xTaskCreatePinnedToCore(control_task, "control", 4096, NULL, configMAX_PRIORITIES - 2, NULL, 1);
 }

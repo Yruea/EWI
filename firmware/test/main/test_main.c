@@ -3,6 +3,8 @@
 #include <string.h>
 
 #include "ewi_core.h"
+#include "ewi_synth.h"
+#include <math.h>
 #include "unity.h"
 
 #define K(k) EWI_KEY(k)
@@ -132,6 +134,61 @@ static void test_bite_bend(void)
     TEST_ASSERT_EQUAL_UINT16(16383, ewi_bite_bend(1.0f, 0.0f, 2.0f));
 }
 
+#define FS 48000
+static float buf[FS];
+
+// one second of output; returns RMS, and the pitch from rising zero crossings
+static float play(ewi_synth *s, float *hz)
+{
+    for (int i = 0; i < FS; i += 48) ewi_synth_render(s, buf + i, 48);
+    float sum = 0;
+    int ups = 0;
+    for (int i = FS / 2; i < FS; i++) {  // second half: glide and level have settled
+        sum += buf[i] * buf[i];
+        ups += buf[i - 1] < 0 && buf[i] >= 0;
+        TEST_ASSERT_TRUE(buf[i] >= -1.0f && buf[i] <= 1.0f);
+    }
+    if (hz) *hz = ups * 2.0f;
+    return sqrtf(sum / (FS / 2));
+}
+
+static void test_synth_silent_without_note(void)
+{
+    ewi_synth s;
+    ewi_synth_init(&s, FS);
+    ewi_synth_midi(&s, 0xB0, 2, 100);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, play(&s, NULL));
+}
+
+static void test_synth_pitch_and_breath(void)
+{
+    ewi_synth s;
+    ewi_synth_init(&s, FS);
+    s.cutoff_max_hz = 600;  // low cutoff and a pure saw: one rising zero crossing per cycle gives the pitch
+    s.saw_mix = 1.0f;
+    float hz, soft, loud;
+    ewi_synth_midi(&s, 0x90, 69, 100);
+    ewi_synth_midi(&s, 0xB0, 2, 30);
+    soft = play(&s, &hz);
+    TEST_ASSERT_FLOAT_WITHIN(4.0f, 440.0f, hz);
+    ewi_synth_midi(&s, 0xB0, 2, 127);
+    loud = play(&s, NULL);
+    TEST_ASSERT_TRUE(loud > 2 * soft);
+
+    ewi_synth_midi(&s, 0x90, 57, 100);  // legato down an octave: old note off comes after
+    ewi_synth_midi(&s, 0x80, 69, 0);
+    play(&s, &hz);
+    TEST_ASSERT_FLOAT_WITHIN(3.0f, 220.0f, hz);
+
+    ewi_synth_midi(&s, 0xE0, 0x7F, 0x7F);  // full bend up: +1 semitone
+    play(&s, &hz);
+    TEST_ASSERT_FLOAT_WITHIN(3.0f, 233.1f, hz);
+
+    ewi_synth_midi(&s, 0x80, 57, 0);
+    play(&s, NULL);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, play(&s, NULL));
+}
+
 void app_main(void)
 {
     UNITY_BEGIN();
@@ -141,5 +198,7 @@ void app_main(void)
     RUN_TEST(test_ms4525_scale);
     RUN_TEST(test_voice);
     RUN_TEST(test_bite_bend);
+    RUN_TEST(test_synth_silent_without_note);
+    RUN_TEST(test_synth_pitch_and_breath);
     printf(UNITY_END() ? "EWI TESTS FAILED\n" : "EWI TESTS PASSED\n");
 }

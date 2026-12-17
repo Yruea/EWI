@@ -9,22 +9,34 @@ A 1 kHz control task on core 1 does this every tick:
 1. Powers the key sensor rail and waits 100 µs. Then it latches all 22 hall switches into the 74HC165 chain, reads it over SPI and powers the rail off.
 2. Reads the MS4525DO breath sensor over I2C and filters it with an 80 Hz one-pole low-pass. That filter passed the breath-chain simulation (`sim/out/results.md`).
 3. Turns the key mask into a sax fingering. The note map is in `components/ewi_core/ewi_core.c`. It covers low Bb (58) to high F# (90), with the octave key adding 12.
-4. Sends note on and off, breath as CC2 and bite as pitch bend (vibrato). Everything goes out over USB-MIDI and the TRS jack (UART1, 31250 baud).
+4. Sends note on and off, breath as CC2 and bite as pitch bend (vibrato). Everything goes out over USB-MIDI and the TRS jack (UART1, 31250 baud), and to the onboard synth.
 
 Note on and off use hysteresis: a note starts at 5 % breath and stops below 2 % (SPEC R8). A new fingering must hold for 3 ms before the note changes. That way, notes the fingers pass through on the way between two fingerings never sound. Note changes are legato: the new note on goes out before the old note off.
 
 Both pressure sensors are zeroed at power-on, so don't blow or bite while it starts.
 
-Not done yet: the onboard synth (I2S to the PCM5102A), BLE-MIDI, the OLED menu, settings storage, and battery and charger status.
+## Onboard synth
+
+One analog-style voice (`components/ewi_core/ewi_synth.c`) plays the same MIDI messages the EWI sends out, so the headphones match what a DAW hears:
+
+- A saw and square oscillator mix (70 % saw), with PolyBLEP smoothing so high notes don't alias.
+- A resonant low-pass filter. Its cutoff opens from 300 Hz with no breath to 6 kHz at full breath, so blowing harder makes the sound louder and brighter, like a real horn.
+- Breath sets loudness through a 5 ms smoother, so the 7-bit breath CC never steps audibly.
+- Legato notes glide over 15 ms. Bite bends pitch up to 1 semitone each way.
+
+An audio task on core 0 renders 1 ms blocks at 48 kHz into I2S, and three DMA buffers add at most 3 ms on the way to the DAC. The DAC mute and the headphone-amp enable pins stay low until I2S is running, so power-up doesn't pop.
+
+Not done yet: synth presets, BLE-MIDI, the OLED menu, settings storage, and battery and charger status.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `components/ewi_core/` | Board-independent logic: chain decoding, fingering, breath filter, note on/off, bite bend. No ESP-IDF calls |
+| `components/ewi_core/` | Board-independent logic: chain decoding, fingering, breath filter, note on/off, bite bend, synth. No ESP-IDF calls |
 | `main/pins.h` | GPIOs, from the main board schematic |
 | `main/sensors.c` | Key chain (SPI2), breath (I2C0), bite (ADC1) |
 | `main/midi.c` | USB-MIDI (TinyUSB) and TRS MIDI out |
+| `main/audio.c` | Synth to the PCM5102A over I2S |
 | `main/main.c` | Startup and the control loop |
 | `test/` | Unity tests for `ewi_core` |
 
