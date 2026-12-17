@@ -127,6 +127,51 @@ static void test_voice(void)
     TEST_ASSERT_EQUAL(-1, v.note);
 }
 
+static void test_aftertouch_breath(void)
+{
+    TEST_ASSERT_EQUAL(2, ewi_midi_len(0xD3));
+    TEST_ASSERT_EQUAL(2, ewi_midi_len(0xC0));
+    TEST_ASSERT_EQUAL(3, ewi_midi_len(0xB0));
+    TEST_ASSERT_EQUAL(3, ewi_midi_len(0xE0));
+
+    ewi_voice v;
+    ewi_voice_init(&v);
+    v.breath_cc = EWI_BREATH_AT;
+    v.channel = 2;
+    n_sent = 0;
+    ewi_voice_update(&v, 0.5f, 62, record);
+    TEST_ASSERT_EQUAL_HEX8(0xD2, sent[0][0]);  // channel pressure on channel 3
+    TEST_ASSERT_EQUAL(64, sent[0][1]);
+    TEST_ASSERT_EQUAL(0, notes_sent(0xB0));
+
+    ewi_blemidi p;
+    ewi_blemidi_reset(&p, 20);
+    TEST_ASSERT_TRUE(ewi_blemidi_add(&p, 5, 0xD0, 64, 0));
+    TEST_ASSERT_EQUAL(4, p.len);  // header, timestamp, status, pressure: no third byte
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(((uint8_t[]){0x80, 0x85, 0xD0, 64}), p.buf, 4);
+    TEST_ASSERT_TRUE(ewi_blemidi_add(&p, 5, 0xD0, 65, 0));
+    TEST_ASSERT_EQUAL(7, p.len);
+
+    ewi_synth s;
+    ewi_synth_init(&s, 48000);
+    ewi_synth_midi(&s, 0xD0, 100, 0);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, s.breath);  // the synth ignores aftertouch while breath is a CC
+    s.breath_cc = EWI_BREATH_AT;
+    ewi_synth_midi(&s, 0xD0, 127, 0);
+    TEST_ASSERT_EQUAL_FLOAT(1.0f, s.breath);
+    ewi_synth_midi(&s, 0xB0, 2, 0);
+    TEST_ASSERT_EQUAL_FLOAT(1.0f, s.breath);  // and CC2 no longer moves it
+
+    ewi_settings set;
+    ewi_settings_default(&set);
+    ewi_menu m = {.item = 1};  // Breath out
+    ewi_menu_button(&m, &set, EWI_BTN_DOWN);
+    TEST_ASSERT_EQUAL(EWI_BREATH_AT, set.breath_cc);  // wraps from CC2 to aftertouch
+    TEST_ASSERT_TRUE(ewi_settings_valid(&set));
+    ewi_menu_button(&m, &set, EWI_BTN_UP);
+    TEST_ASSERT_EQUAL(2, set.breath_cc);
+}
+
 static void test_bite_bend(void)
 {
     TEST_ASSERT_EQUAL_UINT16(8192, ewi_bite_bend(0.4f, 0.4f, 1.0f));
@@ -250,7 +295,7 @@ static void test_menu(void)
     TEST_ASSERT_EQUAL(11, s.breath_cc);
     ewi_menu_button(&m, &s, EWI_BTN_DOWN);
     ewi_menu_button(&m, &s, EWI_BTN_DOWN);
-    TEST_ASSERT_EQUAL(1, s.breath_cc);  // wraps: 2, 11, 7, 1
+    TEST_ASSERT_EQUAL(EWI_BREATH_AT, s.breath_cc);  // wraps: 2, 11, 7, 1, aftertouch
     ewi_menu_button(&m, &s, EWI_BTN_MENU);
     for (int i = 0; i < 20; i++) ewi_menu_button(&m, &s, EWI_BTN_UP);
     TEST_ASSERT_EQUAL(15, s.channel);  // stops at channel 16
@@ -332,6 +377,7 @@ void app_main(void)
     RUN_TEST(test_lowpass_time_constant);
     RUN_TEST(test_ms4525_scale);
     RUN_TEST(test_voice);
+    RUN_TEST(test_aftertouch_breath);
     RUN_TEST(test_bite_bend);
     RUN_TEST(test_synth_silent_without_note);
     RUN_TEST(test_synth_pitch_and_breath);

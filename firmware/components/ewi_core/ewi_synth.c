@@ -2,6 +2,8 @@
 
 #include <math.h>
 
+#include "ewi_core.h"
+
 void ewi_synth_init(ewi_synth *s, float fs)
 {
     *s = (ewi_synth){.saw_mix = 0.7f, .cutoff_min_hz = 300.0f, .cutoff_max_hz = 6000.0f, .resonance = 0.3f,
@@ -55,6 +57,9 @@ void ewi_synth_midi(ewi_synth *s, uint8_t status, uint8_t d1, uint8_t d2)
         break;
     case 0xB0:
         if (d1 == s->breath_cc) s->breath = d2 / 127.0f;
+        break;
+    case 0xD0:
+        if (s->breath_cc == EWI_BREATH_AT) s->breath = d1 / 127.0f;
         break;
     case 0xE0:
         s->bend = ((d1 | d2 << 7) - 8192) / 8192.0f;

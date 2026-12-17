@@ -92,7 +92,8 @@ void ewi_voice_update(ewi_voice *v, float breath, int fingered, ewi_midi_send se
 
     int cc = to7(breath);
     if (cc != v->last_cc) {
-        send(0xB0 | ch, v->breath_cc, (uint8_t)cc);
+        if (v->breath_cc == EWI_BREATH_AT) send(0xD0 | ch, (uint8_t)cc, 0);
+        else send(0xB0 | ch, v->breath_cc, (uint8_t)cc);
         v->last_cc = cc;
     }
 
@@ -125,12 +126,13 @@ void ewi_blemidi_reset(ewi_blemidi *p, int max)
 
 bool ewi_blemidi_add(ewi_blemidi *p, uint16_t ms, uint8_t status, uint8_t d1, uint8_t d2)
 {
-    const int need = p->len ? 4 : 5;  // the first message also needs the header byte
+    const int len = ewi_midi_len(status);
+    const int need = 1 + len + (p->len ? 0 : 1);  // timestamp, message, and a header before the first
     if (p->len + need > p->max) return false;
     if (!p->len) p->buf[p->len++] = 0x80 | (ms >> 7 & 0x3F);
     p->buf[p->len++] = 0x80 | (ms & 0x7F);
     p->buf[p->len++] = status;
     p->buf[p->len++] = d1 & 0x7F;
-    p->buf[p->len++] = d2 & 0x7F;
+    if (len == 3) p->buf[p->len++] = d2 & 0x7F;
     return true;
 }

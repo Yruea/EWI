@@ -6,7 +6,7 @@
 
 typedef struct {
     uint8_t sound;       // synth preset, 0 to EWI_SYNTH_PRESETS - 1
-    uint8_t breath_cc;   // 2, 11, 7 or 1 (SPEC R9)
+    uint8_t breath_cc;   // 2, 11, 7, 1 or EWI_BREATH_AT (SPEC R9)
     uint8_t channel;     // 0-15, shown as 1-16
     int8_t transpose;    // -12 to +12 semitones
     uint8_t breath_kpa;  // breath pressure for full scale, 4-12 kPa

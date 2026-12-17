@@ -14,7 +14,7 @@ typedef struct {
     float glide_ms;                     // pitch glide between legato notes
     float bend_semitones;               // pitch-bend range (bite vibrato)
     float gain;
-    uint8_t breath_cc;                  // the CC that carries breath, 2 by default
+    uint8_t breath_cc;                  // the CC that carries breath, 2 by default, or EWI_BREATH_AT
     int transpose;                      // semitones added to every note (the bass preset plays an octave down)
     // state
     float fs, phase, freq, target_freq, bend;
@@ -24,7 +24,7 @@ typedef struct {
 } ewi_synth;
 
 void ewi_synth_init(ewi_synth *s, float sample_rate);
-// Note on, note off, the breath CC and pitch bend; other messages are ignored.
+// Note on, note off, the breath CC (or channel aftertouch) and pitch bend; other messages are ignored.
 void ewi_synth_midi(ewi_synth *s, uint8_t status, uint8_t d1, uint8_t d2);
 // Sound presets: set the tone settings above, never the playing state.
 #define EWI_SYNTH_PRESETS 6

@@ -9,7 +9,7 @@ A 1 kHz control task on core 1 does this every tick:
 1. Powers the key sensor rail and waits 100 µs. Then it latches all 22 hall switches into the 74HC165 chain, reads it over SPI and powers the rail off.
 2. Reads the MS4525DO breath sensor over I2C and filters it with an 80 Hz one-pole low-pass. That filter passed the breath-chain simulation (`sim/out/results.md`).
 3. Turns the key mask into a sax fingering. The note map is in `components/ewi_core/ewi_core.c`. It covers low Bb (58) to high F# (90), with the octave key adding 12.
-4. Sends note on and off, breath as CC2 and bite as pitch bend (vibrato). Everything goes out over USB-MIDI, the TRS jack (UART1, 31250 baud) and BLE-MIDI, and to the onboard synth.
+4. Sends note on and off, breath as CC2 (or another CC, or channel aftertouch) and bite as pitch bend (vibrato). Everything goes out over USB-MIDI, the TRS jack (UART1, 31250 baud) and BLE-MIDI, and to the onboard synth.
 
 Note on and off use hysteresis: a note starts at 5 % breath and stops below 2 % (SPEC R8). A new fingering must hold for 3 ms before the note changes. That way, notes the fingers pass through on the way between two fingerings never sound. Note changes are legato: the new note on goes out before the old note off.
 
@@ -63,7 +63,7 @@ The menu closes after 5 s without a press. Changed settings are saved to flash (
 | Setting | Range | Default |
 |---|---|---|
 | Sound | Lead, Brass, Reed, Mellow, Bass, Squelch | Lead |
-| Breath CC | CC2, CC11, CC7, CC1 | CC2 |
+| Breath out | CC2, CC11, CC7, CC1, or channel aftertouch | CC2 |
 | MIDI channel | 1-16 | 1 |
 | Transpose | -12 to +12 semitones | 0 |
 | Breath range (pressure for full breath) | 4-12 kPa | 8 kPa |
@@ -86,7 +86,9 @@ Changing the channel ends the sounding note on the old channel, so it can't hang
 
 The pins can't tell "charge done" from "unplugged", so there is no FULL indicator. The 18 kΩ on ILIM sets a 500 mA input limit and 4.2 V charge voltage (Table 6-1). The charger cuts off a flat cell by itself (battery undervoltage protection), so the firmware has no low-battery shutdown.
 
-Not done yet: aftertouch as a breath output (SPEC R9), and 14-bit breath.
+Breath out set to aftertouch sends channel pressure (2-byte 0xDn messages) instead of a CC. All outputs (USB, TRS, BLE) size each message by its status byte, and the onboard synth follows whichever breath message is chosen.
+
+Not done yet: 14-bit breath (SPEC R9).
 
 ## Layout
 

@@ -1,6 +1,7 @@
 // MIDI out: class-compliant USB-MIDI (SPEC I1) and the 3.5 mm TRS jack, type A (SPEC I3).
 #include "driver/uart.h"
 #include "esp_check.h"
+#include "ewi_core.h"
 #include "io.h"
 #include "pins.h"
 #include "tinyusb.h"
@@ -42,13 +43,14 @@ void midi_init(void)
 void midi_send(uint8_t status, uint8_t d1, uint8_t d2)
 {
     const uint8_t msg[3] = {status, d1, d2};
+    const int len = ewi_midi_len(status);
     if (tud_midi_mounted()) {
-        tud_midi_stream_write(0, msg, 3);
+        tud_midi_stream_write(0, msg, len);
         // the host may send to the EWI too; drain it so the host never blocks
         uint8_t packet[4];
         while (tud_midi_available()) tud_midi_packet_read(packet);
     }
-    uart_write_bytes(MIDI_UART, msg, 3);  // buffered: never waits on the 1 ms/byte wire
+    uart_write_bytes(MIDI_UART, msg, len);  // buffered: never waits on the 1 ms/byte wire
 }
 
 bool usb_connected(void)

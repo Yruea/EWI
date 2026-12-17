@@ -29,13 +29,18 @@ float ewi_lowpass_step(ewi_lowpass *f, float x);
 // MS4525DO 14-bit reading (output type A, 0 to 1 psi) to pascals.
 float ewi_ms4525_pa(uint16_t counts);
 
+// Channel messages go through one 3-byte callback; program change and channel aftertouch
+// (0xC0, 0xD0) carry only d1, and the outputs send ewi_midi_len bytes of {status, d1, d2}.
 typedef void (*ewi_midi_send)(uint8_t status, uint8_t d1, uint8_t d2);
+static inline int ewi_midi_len(uint8_t status) { return (status & 0xE0) == 0xC0 ? 2 : 3; }
+
+#define EWI_BREATH_AT 128  // breath_cc value that sends breath as channel aftertouch instead of a CC
 
 typedef struct {
     // settings
     float on, off;        // breath (0-1) that starts and ends a note; off < on is the hysteresis (SPEC R8)
     uint8_t channel;      // 0-15
-    uint8_t breath_cc;    // CC2 by default (SPEC R9)
+    uint8_t breath_cc;    // CC2 by default, or EWI_BREATH_AT (SPEC R9)
     int settle_ticks;     // a new fingering must hold this many ticks before the note changes
     // state
     int note;             // sounding note, or -1
