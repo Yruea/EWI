@@ -44,7 +44,7 @@ The drawing style is label-based: every pin has a short wire and a net label, so
 [`gen_pcb.py`](gen_pcb.py) builds each board from its schematic: outline, stackup, placement, Freerouting autoroute, ground planes, then KiCad DRC with schematic parity. Run it with KiCad's Python; it needs Java and Freerouting 2.6.0 in `hardware/.tools/` (not committed):
 
 ```
-"C:/Users/Shane/AppData/Local/Programs/KiCad/10.0/bin/python.exe" hardware/gen_pcb.py ewi-main ewi-neck
+"%LOCALAPPDATA%/Programs/KiCad/10.0/bin/python.exe" hardware/gen_pcb.py ewi-main ewi-neck
 ```
 
 | Board | Size | Layers | Result |
@@ -81,7 +81,7 @@ The only remaining DRC findings are library-table warnings from the local KiCad 
 [`gen_jlc.py`](gen_jlc.py) writes the order files for each routed board to [`jlcpcb/`](jlcpcb/). Run it with KiCad's Python after `gen_pcb.py`:
 
 ```
-"C:/Users/Shane/AppData/Local/Programs/KiCad/10.0/bin/python.exe" hardware/gen_jlc.py
+"%LOCALAPPDATA%/Programs/KiCad/10.0/bin/python.exe" hardware/gen_jlc.py
 ```
 
 | File | Contents |
@@ -97,6 +97,8 @@ The only remaining DRC findings are library-table warnings from the local KiCad 
 ### Before ordering
 
 - Look over the label positions in KiCad. A few labels in dense spots sit up to 4 mm from their part.
+- Read the [rev 0.2 order review](jlcpcb/REVIEW-rev0.2.md): live stock, the two parts JLCPCB cannot place, and the open questions.
+- Add mounting holes once the Fusion body defines how the boards are held, and move the key sensors to measured alto positions (SPEC M4).
 
 ## Rev 0.2: test points
 
@@ -119,7 +121,7 @@ The native USB port is USB-MIDI in the firmware, so TP1/TP2 are the only way to 
 - **RGB status LED replaced by one plain LED** on GPIO21. A WS2812B needs about 3.5 V or more, and the rail is 3.3 V.
 - The power switch drives the enable pins of both LDOs, so no load current passes through the switch.
 
-## Open items before layout
+## Open items
 
 - MS4525DO pads: TE's PCB layout note was not obtained. The pads cover the J-lead contact (10.4 to 12.7 mm lead span) plus 0.4 mm each way. Check against the note or a sample.
 - MP3V5004GP pads use NXP's minimum recommended SOP footprint (section 4.2, drawn for case 98ASB17756C). Case 1369 has the same 2.54 mm pitch; its 18.21 mm lead tip span fits the 16.76 mm pad row spacing.

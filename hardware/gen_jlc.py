@@ -1,7 +1,7 @@
 """JLCPCB order files for each routed board: gerber + drill zip, BOM and CPL (pick and place).
 
 Run with KiCad's own Python after gen_pcb.py:
-    "C:/Users/Shane/AppData/Local/Programs/KiCad/10.0/bin/python.exe" hardware/gen_jlc.py [board ...]
+    "%LOCALAPPDATA%/Programs/KiCad/10.0/bin/python.exe" hardware/gen_jlc.py [board ...]
 Writes hardware/jlcpcb/<board>/<board>-gerbers.zip, <board>-bom.csv and <board>-cpl.csv.
 """
 import csv

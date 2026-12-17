@@ -39,7 +39,7 @@ Legend: **D** = decided by Shane. **T** = target from research, change if measur
 | I3 | 3.5 mm TRS MIDI out, type A (MIDI Association wiring); DIN via adapter cable | D |
 | I6 | Bite sensor default mapping: vibrato | D |
 | I4 | 3.5 mm headphone out | D |
-| I5 | Settings panel: 0.96 in 128 x 64 SSD1306 OLED on its own I2C bus, 3 buttons (menu, up, down), 1 RGB status LED. OLED blanks after a timeout while playing | D (2026-12-16) |
+| I5 | Settings panel: 0.96 in 128 x 64 SSD1306 OLED on its own I2C bus, 3 buttons (menu, up, down), 1 status LED (plain LED: a WS2812B needs about 3.5 V). OLED blanks after a timeout while playing | D (2026-12-16) |
 
 ## 4. Candidate parts
 

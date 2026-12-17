@@ -1,7 +1,7 @@
 """Build the EWI PCBs from the generated schematics: outline, stackup, placement, Freerouting, zones, DRC.
 
 Run with KiCad's own Python (it has pcbnew):
-    "C:/Users/Shane/AppData/Local/Programs/KiCad/10.0/bin/python.exe" hardware/gen_pcb.py [board ...]
+    "%LOCALAPPDATA%/Programs/KiCad/10.0/bin/python.exe" hardware/gen_pcb.py [board ...]
 Needs Java and hardware/.tools/freerouting-2.6.0.jar (or FREEROUTING_JAR). Run gen_schematics.py first.
 
 ICs and connectors sit at fixed coordinates; each decoupling cap is placed against its pin;

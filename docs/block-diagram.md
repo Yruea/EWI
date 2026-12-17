@@ -1,6 +1,6 @@
 # EWI block diagram (rev 0.2)
 
-Status: draft, 2026-12-16. Rev 0.2 matches schematic rev 0.1 ([`hardware/`](../hardware/README.md)). Follows [`SPEC.md`](SPEC.md). Part numbers are the SPEC candidates; anything marked **[A]** is an assumption to confirm at schematic time.
+Status: draft, 2026-12-16. Rev 0.2 matches schematic rev 0.2 ([`hardware/`](../hardware/README.md)); rev 0.2 of the schematic only adds test points. Follows [`SPEC.md`](SPEC.md). Part numbers are the SPEC candidates; anything marked **[A]** is an assumption to confirm at schematic time.
 
 ## 1. Signal and data
 

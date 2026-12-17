@@ -1,8 +1,10 @@
 """Read KiCad .kicad_sym symbols: s-expression blocks, pins, derived symbols."""
+import os
 from pathlib import Path
 import re
 
-SHARE = Path(r"C:\Users\Shane\AppData\Local\Programs\KiCad\10.0\share\kicad")
+# KiCad 10 libraries: KICAD_SHARE, else the default per-user Windows install
+SHARE = Path(os.environ.get("KICAD_SHARE") or Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "KiCad" / "10.0" / "share" / "kicad")
 
 
 def block(text, start, i=None):
