@@ -1,5 +1,5 @@
 // EWI firmware: 1 kHz control loop. Keys and breath in, MIDI out over USB, TRS and BLE and to the onboard synth.
-// Not yet here: synth presets, battery and charger status.
+// Not yet here: synth presets.
 #include <math.h>
 
 #include "esp_log.h"
@@ -50,7 +50,9 @@ static void control_task(void *arg)
     ewi_lowpass_init(&lp, BREATH_LP_HZ, LOOP_HZ);
     ewi_voice voice;
     ewi_voice_init(&voice);
-    int last_bend = -1, note = 62;
+    int last_bend = -1, note = 62, battery = -1, charge = EWI_CHG_IDLE;
+    float cell_mv = battery_read_mv();
+    uint32_t tick = 0;
     float pa = 0;
 
     TickType_t wake = xTaskGetTickCount();
@@ -80,7 +82,13 @@ static void control_task(void *arg)
             last_bend = bend;
         }
         ble_midi_flush();
-        ui_status = (ewi_ui_status){.note = voice.note, .breath = breath, .usb = usb_connected(), .ble = ble_connected()};
+        if (++tick % LOOP_HZ == 0) {  // once a second; the 30 s average rides out load steps from the synth
+            cell_mv += (battery_read_mv() - cell_mv) / 30.0f;
+            battery = ewi_battery_percent((int)cell_mv);
+            charge = charger_state();
+        }
+        ui_status = (ewi_ui_status){.note = voice.note, .breath = breath, .usb = usb_connected(), .ble = ble_connected(),
+                                    .battery = battery, .charge = charge};
     }
 }
 
@@ -96,6 +104,7 @@ void app_main(void)
     keys_init();
     breath_init();
     bite_init();
+    battery_init();
     midi_init();
     audio_init();
     ble_init();

@@ -1,4 +1,4 @@
-// OLED (SSD1306 on I2C bus 1), the MENU/UP/DOWN buttons, and settings kept in NVS.
+// OLED (SSD1306 on I2C bus 1), the MENU/UP/DOWN buttons, the status LED, and settings kept in NVS.
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "esp_lcd_panel_io.h"
@@ -14,7 +14,7 @@
 static const char *TAG = "ui";
 
 ewi_settings settings;
-ewi_ui_status ui_status = {.note = -1};
+ewi_ui_status ui_status = {.note = -1, .battery = -1};
 
 static esp_lcd_panel_handle_t panel;
 
@@ -77,6 +77,7 @@ static void ui_task(void *arg)
             }
         }
         if (save) settings_save();
+        gpio_set_level(PIN_LED, ewi_led_on(ui_status.charge, ui_status.battery, (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS)));
         if ((since_draw += 10) >= 100) {  // 10 frames a second; one frame is 1 KB, 25 ms on the bus
             since_draw = 0;
             ewi_ui_draw(&fb, &menu, &settings, &ui_status);
@@ -89,6 +90,8 @@ void ui_init(void)
 {
     gpio_config(&(gpio_config_t){.pin_bit_mask = BIT64(PIN_BTN_MENU) | BIT64(PIN_BTN_UP) | BIT64(PIN_BTN_DOWN),
                                  .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE});
+    gpio_set_level(PIN_LED, 0);
+    gpio_config(&(gpio_config_t){.pin_bit_mask = BIT64(PIN_LED), .mode = GPIO_MODE_OUTPUT});
     oled_init();
     // core 0 at low priority: the OLED's slow bus writes never hold up the control loop on core 1
     xTaskCreatePinnedToCore(ui_task, "ui", 4096, NULL, 2, NULL, 0);

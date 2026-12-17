@@ -261,10 +261,40 @@ static void test_screen(void)
     ewi_settings s;
     ewi_settings_default(&s);
     ewi_menu m = {.item = -1};
-    ewi_ui_draw(&fb, &m, &s, &(ewi_ui_status){.note = 62, .breath = 1.0f});
+    ewi_ui_draw(&fb, &m, &s, &(ewi_ui_status){.note = 62, .breath = 1.0f, .battery = -1});
     TEST_ASSERT_EQUAL_HEX8(0x3F, fb.px[7][60] & 0x3F);  // full breath bar: rows 56-61
-    ewi_ui_draw(&fb, &m, &s, &(ewi_ui_status){.note = -1, .breath = 0.0f});
+    ewi_ui_draw(&fb, &m, &s, &(ewi_ui_status){.note = -1, .breath = 0.0f, .battery = -1});
     TEST_ASSERT_EQUAL_HEX8(0x00, fb.px[7][60] & 0x3F);
+}
+
+static void test_battery(void)
+{
+    TEST_ASSERT_EQUAL(EWI_CHG_IDLE, ewi_charge_state(true, true));
+    TEST_ASSERT_EQUAL(EWI_CHG_CHARGING, ewi_charge_state(true, false));
+    TEST_ASSERT_EQUAL(EWI_CHG_FAULT, ewi_charge_state(false, true));
+    TEST_ASSERT_EQUAL(EWI_CHG_FAULT_LATCHED, ewi_charge_state(false, false));
+
+    TEST_ASSERT_EQUAL(0, ewi_battery_percent(3000));
+    TEST_ASSERT_EQUAL(100, ewi_battery_percent(4250));
+    TEST_ASSERT_EQUAL(52, ewi_battery_percent(3800));
+    TEST_ASSERT_EQUAL(59, ewi_battery_percent(3850));  // halfway between 52 and 66
+    for (int mv = 3300; mv < 4200; mv++) TEST_ASSERT_TRUE(ewi_battery_percent(mv + 1) >= ewi_battery_percent(mv));
+
+    TEST_ASSERT_TRUE(ewi_led_on(EWI_CHG_CHARGING, 50, 1234));
+    TEST_ASSERT_FALSE(ewi_led_on(EWI_CHG_IDLE, 50, 50));
+    TEST_ASSERT_TRUE(ewi_led_on(EWI_CHG_IDLE, 5, 50));
+    TEST_ASSERT_FALSE(ewi_led_on(EWI_CHG_IDLE, 5, 150));
+    TEST_ASSERT_FALSE(ewi_led_on(EWI_CHG_IDLE, -1, 50));  // no reading yet
+    TEST_ASSERT_TRUE(ewi_led_on(EWI_CHG_FAULT, 50, 100));
+    TEST_ASSERT_FALSE(ewi_led_on(EWI_CHG_FAULT, 50, 200));
+
+    ewi_fb a, b;
+    ewi_settings s;
+    ewi_settings_default(&s);
+    ewi_menu m = {.item = -1};
+    ewi_ui_draw(&a, &m, &s, &(ewi_ui_status){.note = -1, .battery = 80, .charge = EWI_CHG_IDLE});
+    ewi_ui_draw(&b, &m, &s, &(ewi_ui_status){.note = -1, .battery = 80, .charge = EWI_CHG_CHARGING});
+    TEST_ASSERT_TRUE(memcmp(a.px[0], b.px[0], 128) != 0);  // "CHG" shows on the top row
 }
 
 void app_main(void)
@@ -281,5 +311,6 @@ void app_main(void)
     RUN_TEST(test_blemidi_packet);
     RUN_TEST(test_menu);
     RUN_TEST(test_screen);
+    RUN_TEST(test_battery);
     printf(UNITY_END() ? "EWI TESTS FAILED\n" : "EWI TESTS PASSED\n");
 }

@@ -2,6 +2,7 @@
 #include "driver/gpio.h"
 #include "driver/i2c_master.h"
 #include "driver/spi_master.h"
+#include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
 #include "esp_check.h"
 #include "esp_rom_sys.h"
@@ -65,6 +66,30 @@ void bite_init(void)
     ESP_ERROR_CHECK(adc_oneshot_new_unit(&(adc_oneshot_unit_init_cfg_t){.unit_id = ADC_UNIT_1}, &adc1));
     // MP3V5004GP swings 0.6-3.0 V: 12 dB attenuation covers it
     ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1, ADC_CHANNEL_0, &(adc_oneshot_chan_cfg_t){.atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12}));
+}
+
+static adc_cali_handle_t vbat_cali;
+
+void battery_init(void)
+{
+    // GPIO2 = ADC1_CH1, on the same ADC unit as the bite sensor (bite_init runs first)
+    ESP_ERROR_CHECK(adc_oneshot_config_channel(adc1, ADC_CHANNEL_1, &(adc_oneshot_chan_cfg_t){.atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12}));
+    adc_cali_curve_fitting_config_t cal = {.unit_id = ADC_UNIT_1, .chan = ADC_CHANNEL_1, .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12};
+    if (adc_cali_create_scheme_curve_fitting(&cal, &vbat_cali) != ESP_OK) vbat_cali = NULL;  // chip without eFuse calibration
+    gpio_config(&(gpio_config_t){.pin_bit_mask = BIT64(PIN_CHG_STAT1) | BIT64(PIN_CHG_STAT2), .mode = GPIO_MODE_INPUT});  // R5/R6 pull up
+}
+
+int battery_read_mv(void)
+{
+    int raw = 0, mv;
+    adc_oneshot_read(adc1, ADC_CHANNEL_1, &raw);
+    if (!vbat_cali || adc_cali_raw_to_voltage(vbat_cali, raw, &mv) != ESP_OK) mv = raw * 3100 / 4095;
+    return mv * 2;  // R7/R8 halve the cell voltage
+}
+
+int charger_state(void)
+{
+    return ewi_charge_state(gpio_get_level(PIN_CHG_STAT1), gpio_get_level(PIN_CHG_STAT2));
 }
 
 float bite_read(void)

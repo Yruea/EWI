@@ -40,7 +40,21 @@ typedef struct {
 void ewi_fb_clear(ewi_fb *fb);
 void ewi_fb_text(ewi_fb *fb, int x, int y, const char *text, int scale);
 
+// BQ25185 charger state from its open-drain STAT pins (datasheet SLUSF65B, Table 6-2).
+// "Idle" covers charge done, no USB power, and charging disabled: the pins can't tell them apart.
+enum { EWI_CHG_IDLE, EWI_CHG_CHARGING, EWI_CHG_FAULT, EWI_CHG_FAULT_LATCHED };
+int ewi_charge_state(bool stat1_high, bool stat2_high);
+
+// Li-ion state of charge (0-100) from cell voltage in mV, along a typical rest-voltage curve.
+// shortcut: no load compensation, so it reads a few percent low while the synth plays; fine for a gauge
+int ewi_battery_percent(int mv);
+
+// Status LED at time ms: on while charging, 4 Hz blink on a fault, a 100 ms flash every 2 s below 10 %.
+bool ewi_led_on(int charge, int percent, uint32_t ms);
+
 typedef struct {
+    int battery;   // percent, or -1 before the first reading
+    int charge;    // EWI_CHG_*
     int note;      // sounding note, or -1
     float breath;  // 0-1
     bool usb, ble; // a host is connected

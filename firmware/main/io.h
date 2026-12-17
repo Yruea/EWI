@@ -17,6 +17,10 @@ bool breath_read_pa(float *pa);
 void bite_init(void);
 float bite_read(void);  // 0-1 of the ADC range
 
+void battery_init(void);  // after bite_init: shares its ADC unit
+int battery_read_mv(void);  // cell voltage; read only from the control task, like the bite ADC
+int charger_state(void);    // EWI_CHG_*
+
 void midi_init(void);
 // Sends one channel message to USB-MIDI (when a host is connected) and the TRS jack.
 void midi_send(uint8_t status, uint8_t d1, uint8_t d2);

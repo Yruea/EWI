@@ -38,7 +38,7 @@ BLE latency is best effort (SPEC R7): up to one connection interval plus the 7.5
 
 ## OLED and menu
 
-The home screen shows USB and BLE when a host is connected, the MIDI channel, the note playing in large type, and a breath bar.
+The home screen shows USB and BLE when a host is connected, the MIDI channel, the battery (with CHG while charging, or FAULT), the note playing in large type, and a breath bar.
 
 | Button | Home screen | Menu |
 |---|---|---|
@@ -58,7 +58,21 @@ The menu closes after 5 s without a press. Changed settings are saved to flash (
 
 Changing the channel ends the sounding note on the old channel, so it can't hang. The OLED redraws 10 times a second from a low-priority task on core 0. A frame takes about 25 ms on its own I2C bus, so it never delays a breath read.
 
-Not done yet: synth presets, aftertouch as a breath output (SPEC R9), 14-bit breath, and battery and charger status.
+## Battery and charger
+
+- **Battery level:** the control task reads the cell through the R7/R8 1M/1M divider on GPIO2 (ADC1, eFuse-calibrated) once a second. It averages over 30 s, so synth load steps don't make the gauge jump. Then it maps the voltage along a typical Li-ion rest-voltage curve, 3.3 V = 0 % to 4.2 V = 100 %. Under load it reads a few percent low.
+- **Charger state:** comes from the BQ25185 STAT pins (datasheet SLUSF65B, Table 6-2):
+
+| STAT1 | STAT2 | State | Screen | Status LED |
+|---|---|---|---|---|
+| High | High | Charge done, no USB power, or charging disabled | Percent | Off; 100 ms flash every 2 s below 10 % |
+| High | Low | Charging | CHG and percent | On |
+| Low | High | Recoverable fault: input overvoltage, battery too hot or cold, thermal shutdown, system short | FAULT | 4 Hz blink |
+| Low | Low | Latched fault: ILIM/ISET short, battery overcurrent, safety timer | FAULT | 4 Hz blink |
+
+The pins can't tell "charge done" from "unplugged", so there is no FULL indicator. The 18 kΩ on ILIM sets a 500 mA input limit and 4.2 V charge voltage (Table 6-1). The charger cuts off a flat cell by itself (battery undervoltage protection), so the firmware has no low-battery shutdown.
+
+Not done yet: synth presets, aftertouch as a breath output (SPEC R9), and 14-bit breath.
 
 ## Layout
 
@@ -66,11 +80,11 @@ Not done yet: synth presets, aftertouch as a breath output (SPEC R9), 14-bit bre
 |---|---|
 | `components/ewi_core/` | Board-independent logic: chain decoding, fingering, breath filter, note on/off, bite bend, synth, menu and screens. No ESP-IDF calls |
 | `main/pins.h` | GPIOs, from the main board schematic |
-| `main/sensors.c` | Key chain (SPI2), breath (I2C0), bite (ADC1) |
+| `main/sensors.c` | Key chain (SPI2), breath (I2C0), bite and battery (ADC1), charger STAT pins |
 | `main/midi.c` | USB-MIDI (TinyUSB) and TRS MIDI out |
 | `main/audio.c` | Synth to the PCM5102A over I2S |
 | `main/ble.c` | BLE-MIDI peripheral (NimBLE) |
-| `main/ui.c` | OLED, buttons, settings in NVS |
+| `main/ui.c` | OLED, buttons, status LED, settings in NVS |
 | `main/main.c` | Startup and the control loop |
 | `test/` | Unity tests for `ewi_core` |
 

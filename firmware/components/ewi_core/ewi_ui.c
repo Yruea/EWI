@@ -64,6 +64,31 @@ bool ewi_menu_tick(ewi_menu *m, int ms)
     return m->idle_ms >= 5000 && menu_close(m);
 }
 
+int ewi_charge_state(bool stat1_high, bool stat2_high)
+{
+    if (stat1_high) return stat2_high ? EWI_CHG_IDLE : EWI_CHG_CHARGING;
+    return stat2_high ? EWI_CHG_FAULT : EWI_CHG_FAULT_LATCHED;
+}
+
+int ewi_battery_percent(int mv)
+{
+    static const int16_t curve[][2] = {{3300, 0}, {3500, 5}, {3600, 12}, {3650, 20}, {3700, 30}, {3750, 42},
+                                       {3800, 52}, {3900, 66}, {4000, 78}, {4100, 90}, {4200, 100}};
+    const int n = sizeof curve / sizeof curve[0];
+    if (mv <= curve[0][0]) return 0;
+    if (mv >= curve[n - 1][0]) return 100;
+    int i = 1;
+    while (mv > curve[i][0]) i++;
+    return curve[i - 1][1] + (mv - curve[i - 1][0]) * (curve[i][1] - curve[i - 1][1]) / (curve[i][0] - curve[i - 1][0]);
+}
+
+bool ewi_led_on(int charge, int percent, uint32_t ms)
+{
+    if (charge == EWI_CHG_CHARGING) return true;
+    if (charge != EWI_CHG_IDLE) return ms % 250 < 125;
+    return percent >= 0 && percent < 10 && ms % 2000 < 100;
+}
+
 void ewi_note_name(int note, char out[8])
 {
     static const char *names[] = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"};
@@ -139,6 +164,10 @@ void ewi_ui_draw(ewi_fb *fb, const ewi_menu *m, const ewi_settings *s, const ewi
         ewi_fb_text(fb, 0, 0, st->usb ? "USB" : "", 1);
         ewi_fb_text(fb, 24, 0, st->ble ? "BLE" : "", 1);
         snprintf(t, sizeof t, "CH%d", s->channel + 1);
+        ewi_fb_text(fb, 50, 0, t, 1);
+        static const char *charge[] = {"", "CHG ", "FAULT ", "FAULT "};
+        if (st->battery >= 0) snprintf(t, sizeof t, "%s%d%%", charge[st->charge & 3], st->battery);
+        else snprintf(t, sizeof t, "%s", charge[st->charge & 3]);
         ewi_fb_text(fb, 128 - text_width(t, 1), 0, t, 1);
         if (st->note >= 0) {
             ewi_note_name(st->note, t);
