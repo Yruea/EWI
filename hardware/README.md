@@ -1,4 +1,4 @@
-# EWI hardware (schematic rev 0.1)
+# EWI hardware (schematic rev 0.2)
 
 Four KiCad 10 boards, generated from one Python file. Edit the netlists in [`gen_schematics.py`](gen_schematics.py), then run:
 
@@ -7,7 +7,7 @@ python hardware/gen_footprints.py
 python hardware/gen_schematics.py
 ```
 
-It writes each `<board>/<board>.kicad_sch`, runs KiCad ERC, and exports a PDF. It exits non-zero on any ERC error. Rev 0.1: 0 errors, 0 warnings on all four boards (library-table warnings from the local KiCad config are filtered out).
+It writes each `<board>/<board>.kicad_sch`, runs KiCad ERC, and exports a PDF. It exits non-zero on any ERC error. Rev 0.2: 0 errors, 0 warnings on all four boards (library-table warnings from the local KiCad config are filtered out).
 
 | Board | Folder | What it holds |
 |---|---|---|
@@ -39,7 +39,7 @@ The drawing style is label-based: every pin has a short wire and a net label, so
 | `TE_MS4525DO_SS_J-Lead` | MS4525DO-SS...S | TE datasheet 07/2023 page 12: 8 J-leads at 2.54 mm, lead width 0.5 mm, port 7.5 mm at +Y |
 | `NXP_SOP-8_Case1369_SidePort` | MP3V5004GP | NXP MPxx5004 section 4.2: pads 2.54 x 1.52, 2.54 mm pitch, 16.76 mm between rows; case 1369 body and port |
 
-## PCBs (layout rev 0.1)
+## PCBs (layout rev 0.2)
 
 [`gen_pcb.py`](gen_pcb.py) builds each board from its schematic: outline, stackup, placement, Freerouting autoroute, ground planes, then KiCad DRC with schematic parity. Run it with KiCad's Python; it needs Java and Freerouting 2.6.0 in `hardware/.tools/` (not committed):
 
@@ -97,6 +97,19 @@ The only remaining DRC findings are library-table warnings from the local KiCad 
 ### Before ordering
 
 - Look over the label positions in KiCad. A few labels in dense spots sit up to 4 mm from their part.
+
+## Rev 0.2: test points
+
+Main board only, for bring-up ([`docs/bringup.md`](../docs/bringup.md)). Bare pads, not assembled: their footprints are excluded from the BOM and CPL.
+
+| Pad | Net | Size | Where |
+|---|---|---|---|
+| TP1, TP2 | U0TXD, U0RXD (ESP32 TXD0/RXD0, the ESP-IDF console, 115200 baud) | 1.0 mm | 2 x 2 group right of the ESP32: TP1 top left, TP2 top right (labels on F.Fab only) |
+| TP3, TP4 | ESP_EN (short to GND to reset), GND | 1.0 mm | Below TP1, TP2 |
+| TP5-TP9 | VBUS, SYS, BAT, +3V3, GND | 1.5 mm | Row between the regulators and the charger, y = 50 mm |
+| TP10, TP11 | A3V3, GND | 1.5 mm | Right of the DAC |
+
+The native USB port is USB-MIDI in the firmware, so TP1/TP2 are the only way to read the boot log and crash dumps. Placing TP10/TP11 at the left edge pushed an HP_L via 0.27 mm from the board edge on every route; on the right they route clean.
 
 ## Changes from the block diagram
 

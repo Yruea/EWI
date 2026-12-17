@@ -69,6 +69,11 @@ BOARDS = {
             ((10, 78.5, 24, 83.5), ["C19", "C21"]),
             ((10.5, 90, 21.5, 100), ["U1", "R1", "R2"]),
             ((21, 88, 31.7, 95), ["R20", "R21"]),
+            # test points: serial and reset beside the ESP32's TXD0/RXD0/EN pins, power between the LDOs
+            # and the charger, A3V3 by the audio
+            ((24, 11, 31.7, 21), ["TP1", "TP2", "TP3", "TP4"], 1.6),  # 2 x 2, room for labels between
+            ((0.8, 48.6, 31.2, 53.6), ["TP5", "TP6", "TP7", "TP8", "TP9"], 1.0),
+            ((22.5, 77, 31.2, 86), ["TP10", "TP11"], 1.0),
         ],
         # C3's GND pad sits between its BAT pad and J2: take BAT to the battery at 0.3 mm on B.Cu
         hand=[("BAT", ("C3", "1"), ("J2", "1"), 0.6, 0.3, 0.3, 1.0)]),

@@ -104,7 +104,7 @@ ESP = {  # ESP32-S3-MINI-1 pin number -> net. GPIO plan: docs/block-diagram.md s
     "14": "KEY_EN_N", "15": "KEY_PL", "16": "KEY_SCK", "17": "KEY_QH", "18": NC, "19": "AMP_EN",
     "20": "CHG_STAT1", "21": "MIDI_TX", "22": "CHG_STAT2", "23": "USB_DN", "24": "USB_DP", "25": "LED",
     "26": NC, "27": NC, "28": NC, "29": NC, "30": NC, "31": NC, "32": NC, "33": NC,
-    "34": "SDA1", "35": "SCL1", "36": "BTN_UP", "37": "BTN_DOWN", "38": NC, "39": NC, "40": NC,
+    "34": "SDA1", "35": "SCL1", "36": "BTN_UP", "37": "BTN_DOWN", "38": NC, "39": "U0TXD", "40": "U0RXD",
     "41": NC, "44": NC, "45": "ESP_EN",
     **{str(n): "GND" for n in (42, 43, *range(46, 66))},
 }
@@ -184,6 +184,14 @@ MAIN = {
         R("R21", "10", "MIDI_TX", "MIDI_SINK", note="CA-033 RC for 3.3 V"),
         P("J8", "Connector_Audio:AudioJack4", "MIDI OUT (TRS-A)", {"R1": "MIDI_SRC", "T": "MIDI_SINK", "R2": "GND", "S": "GND"}, "Connector_Audio:Jack_3.5mm_PJ320D_Horizontal",
           note="Type A: ring = DIN pin 4, tip = DIN pin 5, sleeve = pin 2 (assumed, RP-054 drawing not read)"),
+    ],
+    # Rev 0.2: bare pads for bring-up (docs/bringup.md). Not assembled: the footprint keeps them out of the BOM and CPL.
+    # TP1-TP4 are 1.0 mm to fit beside the ESP32 with room for their labels; the power pads are 1.5 mm.
+    "Test points": [
+        *(P(f"TP{i + 1}", "Connector:TestPoint", net, {"1": net}, f"TestPoint:TestPoint_Pad_D{1.0 if i < 4 else 1.5}mm", note=note) for i, (net, note) in enumerate([
+            ("U0TXD", "Serial log out, 115200 baud: the ESP-IDF console (native USB is MIDI)"), ("U0RXD", "Serial in"),
+            ("ESP_EN", "Short to GND to reset"), ("GND", "Ground for the serial adapter"),
+            ("VBUS", ""), ("SYS", ""), ("BAT", ""), ("+3V3", ""), ("GND", ""), ("A3V3", ""), ("GND", "Ground at the audio end")])),
     ],
 }
 
@@ -272,7 +280,7 @@ class Sheet:
                 for k, v, (dx, dy), hide, j in (("Reference", part["ref"], ref_at, is_flag, just), ("Value", part["value"], val_at, False, just),
                                                 ("Footprint", fp, (0, 0), True, ""), ("Datasheet", prop(sym, "Datasheet"), (0, 0), True, ""), ("Description", part["note"] or prop(sym, "Description"), (0, 0), True, "")))
             pin_ids = "".join(f'(pin "{p[1]}" (uuid "{uid(self.name, part["ref"], unit, p[1])}"))' for p in upins)
-            self.items.append(f'(symbol (lib_id "{part["lib"]}:{part["name"]}") (at {x:.2f} {y:.2f} 0) (unit {unit}) (exclude_from_sim no) (in_bom {"no" if is_flag else "yes"}) '
+            self.items.append(f'(symbol (lib_id "{part["lib"]}:{part["name"]}") (at {x:.2f} {y:.2f} 0) (unit {unit}) (exclude_from_sim no) (in_bom {"no" if is_flag or str(fp).startswith("TestPoint:") else "yes"}) '
                               f'(on_board {"no" if is_flag else "yes"}) (dnp no) (uuid "{uid(self.name, part["ref"], unit)}") {props}{pin_ids}'
                               f'(instances (project "{self.name}" (path "/{self.root}" (reference "{part["ref"]}") (unit {unit})))))')
             seen = {}

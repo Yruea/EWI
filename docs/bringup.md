@@ -4,7 +4,7 @@ For the first assembled main board, neck board and key boards. Work down the lis
 
 Tools: a DMM, a bench supply with a current limit (or a USB power meter), a USB-C cable, wired headphones, a computer with a MIDI monitor, and a 1S cell with a 10 k NTC.
 
-Net names are from `hardware/gen_schematics.py`. There are no test points: measure on capacitor pads (named in each row).
+Net names are from `hardware/gen_schematics.py`. Rev 0.1 boards have no test points: measure on the capacitor pads named in each row. Rev 0.2 adds 1.5 mm test pads TP1-TP11 (silkscreen refs): TP5 VBUS, TP6 SYS, TP7 BAT, TP8 +3V3 and TP9 GND between the regulators and the charger; TP10 A3V3 and TP11 GND by the audio; TP1-TP4 serial and reset (stage 4), a 2 x 2 group right of the ESP32: TP1 U0TXD top left, TP2 U0RXD top right (no room for their labels), TP3 ESP_EN and TP4 GND below them, labelled.
 
 ## 1. Before any power
 
@@ -43,7 +43,7 @@ Raise the current limit to 500 mA (the charger's input limit, set by R3 = 18 k).
 
 ## 4. First flash
 
-The ESP32-S3's native USB is the only port. Firmware turns it into a USB-MIDI device, so there is **no serial log**. The status LED, the OLED and the diagnostics screen are the only signs of life.
+The ESP32-S3's native USB is the only USB port, and the firmware turns it into a USB-MIDI device. On rev 0.1 there is **no serial log**: the status LED, the OLED and the diagnostics screen are the only signs of life. Rev 0.2 brings the ESP-IDF console out on test pads: a 3.3 V USB-serial adapter on TP1 (U0TXD, the EWI's output), TP2 (U0RXD) and TP4 (GND), 115200 baud, shows the boot log, the breath zero and any crash. TP3 (ESP_EN) to GND resets.
 
 | # | Check | Expect | Result |
 |---|---|---|---|
@@ -52,7 +52,8 @@ The ESP32-S3's native USB is the only port. Firmware turns it into a USB-MIDI de
 | 4.3 | Unplug, plug in again without MENU | LED on for the first 0.5 s, then off | |
 | 4.4 | Computer | A USB-MIDI device named "EWI" | |
 | 4.5 | OLED | Home screen: USB, CH 1, the note name, the breath bar. Blank: check 1.7, the I2C address (0x3C in `ui.c`) and R13/R14 | |
-| 4.6 | To flash again later | Repeat 4.1: the MIDI firmware doesn't expose the serial port | |
+| 4.6 | To flash again later | Repeat 4.1: the MIDI firmware doesn't expose the serial port. Rev 0.2: or hold MENU, tap TP3 to GND, and flash over the serial adapter | |
+| 4.7 | Rev 0.2: serial adapter on TP1/TP2/TP4, reset | Boot log, then "breath zero ... Pa, bite rest ..." | |
 
 ## 5. Diagnostics screen
 

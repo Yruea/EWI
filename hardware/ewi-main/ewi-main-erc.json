@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.kicad.org/erc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-16T01:49:18",
+    "date": "2026-12-16T23:29:28",
     "ignored_checks": [
         {
             "description": "Global label only appears once in the schematic",
@@ -37,7 +37,7 @@
                             "description": "Symbol R14 [R]",
                             "pos": {
                                 "x": 30.48,
-                                "y": 325.12
+                                "y": 292.1
                             },
                             "uuid": "c5b67757-37ef-5f6f-8352-65df0d4ce72e"
                         }
@@ -52,9 +52,39 @@
                             "description": "Symbol R14 [R]",
                             "pos": {
                                 "x": 30.48,
-                                "y": 325.12
+                                "y": 292.1
                             },
                             "uuid": "c5b67757-37ef-5f6f-8352-65df0d4ce72e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'TestPoint'",
+                    "items": [
+                        {
+                            "description": "Symbol TP1 [TestPoint]",
+                            "pos": {
+                                "x": 33.02,
+                                "y": 505.46
+                            },
+                            "uuid": "cf44bad5-eb0b-5857-801d-59cbfafdd969"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol TP1 [TestPoint]",
+                            "pos": {
+                                "x": 33.02,
+                                "y": 505.46
+                            },
+                            "uuid": "cf44bad5-eb0b-5857-801d-59cbfafdd969"
                         }
                     ],
                     "severity": "warning",
@@ -97,7 +127,7 @@
                             "description": "Symbol SW2 [SW_Push]",
                             "pos": {
                                 "x": 40.64,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "85d07b59-111a-5416-90f3-737c7b239953"
                         }
@@ -112,7 +142,7 @@
                             "description": "Symbol SW2 [SW_Push]",
                             "pos": {
                                 "x": 40.64,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "85d07b59-111a-5416-90f3-737c7b239953"
                         }
@@ -127,7 +157,7 @@
                             "description": "Symbol Q1 [AO3401A]",
                             "pos": {
                                 "x": 40.64,
-                                "y": 381.0
+                                "y": 347.98
                             },
                             "uuid": "07327567-0581-5bfc-95b6-2bbac4e5014a"
                         }
@@ -142,7 +172,7 @@
                             "description": "Symbol Q1 [AO3401A]",
                             "pos": {
                                 "x": 40.64,
-                                "y": 381.0
+                                "y": 347.98
                             },
                             "uuid": "07327567-0581-5bfc-95b6-2bbac4e5014a"
                         }
@@ -181,6 +211,36 @@
                     "type": "lib_symbol_issues"
                 },
                 {
+                    "description": "The current configuration does not include the footprint library 'TestPoint'",
+                    "items": [
+                        {
+                            "description": "Symbol TP2 [TestPoint]",
+                            "pos": {
+                                "x": 58.42,
+                                "y": 505.46
+                            },
+                            "uuid": "9b98b8bc-6a14-5b90-a980-4303c4733925"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol TP2 [TestPoint]",
+                            "pos": {
+                                "x": 58.42,
+                                "y": 505.46
+                            },
+                            "uuid": "9b98b8bc-6a14-5b90-a980-4303c4733925"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
                     "description": "The current configuration does not include the footprint library 'Resistor_SMD'",
                     "items": [
                         {
@@ -217,7 +277,7 @@
                             "description": "Symbol R18 [R]",
                             "pos": {
                                 "x": 76.2,
-                                "y": 381.0
+                                "y": 347.98
                             },
                             "uuid": "4c5ef646-ea1f-5385-aea4-5390d63d3bc8"
                         }
@@ -232,7 +292,7 @@
                             "description": "Symbol R18 [R]",
                             "pos": {
                                 "x": 76.2,
-                                "y": 381.0
+                                "y": 347.98
                             },
                             "uuid": "4c5ef646-ea1f-5385-aea4-5390d63d3bc8"
                         }
@@ -247,7 +307,7 @@
                             "description": "Symbol R11 [R]",
                             "pos": {
                                 "x": 78.74,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "b303ecc5-b98a-54b1-9680-7b06eb9b4af8"
                         }
@@ -262,7 +322,7 @@
                             "description": "Symbol R11 [R]",
                             "pos": {
                                 "x": 78.74,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "b303ecc5-b98a-54b1-9680-7b06eb9b4af8"
                         }
@@ -295,6 +355,36 @@
                                 "y": 66.04
                             },
                             "uuid": "675502c3-1417-51f6-a6bc-0f4706e087fb"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'TestPoint'",
+                    "items": [
+                        {
+                            "description": "Symbol TP3 [TestPoint]",
+                            "pos": {
+                                "x": 83.82,
+                                "y": 505.46
+                            },
+                            "uuid": "38fb73ae-2600-5ade-893e-ac0e664d2597"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol TP3 [TestPoint]",
+                            "pos": {
+                                "x": 83.82,
+                                "y": 505.46
+                            },
+                            "uuid": "38fb73ae-2600-5ade-893e-ac0e664d2597"
                         }
                     ],
                     "severity": "warning",
@@ -367,7 +457,7 @@
                             "description": "Symbol J5 [Conn_01x07]",
                             "pos": {
                                 "x": 109.22,
-                                "y": 381.0
+                                "y": 347.98
                             },
                             "uuid": "5d843f3f-bc83-5e3f-8469-590265352af4"
                         }
@@ -382,9 +472,39 @@
                             "description": "Symbol J5 [Conn_01x07]",
                             "pos": {
                                 "x": 109.22,
-                                "y": 381.0
+                                "y": 347.98
                             },
                             "uuid": "5d843f3f-bc83-5e3f-8469-590265352af4"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'TestPoint'",
+                    "items": [
+                        {
+                            "description": "Symbol TP4 [TestPoint]",
+                            "pos": {
+                                "x": 109.22,
+                                "y": 505.46
+                            },
+                            "uuid": "45d1f7cf-3c97-5c9e-a0e9-44dfb7f84d3a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol TP4 [TestPoint]",
+                            "pos": {
+                                "x": 109.22,
+                                "y": 505.46
+                            },
+                            "uuid": "45d1f7cf-3c97-5c9e-a0e9-44dfb7f84d3a"
                         }
                     ],
                     "severity": "warning",
@@ -397,7 +517,7 @@
                             "description": "Symbol SW3 [SW_Push]",
                             "pos": {
                                 "x": 111.76,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "c5f2c30f-12a9-5afe-b864-02fef0eba238"
                         }
@@ -412,7 +532,7 @@
                             "description": "Symbol SW3 [SW_Push]",
                             "pos": {
                                 "x": 111.76,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "c5f2c30f-12a9-5afe-b864-02fef0eba238"
                         }
@@ -451,6 +571,36 @@
                     "type": "lib_symbol_issues"
                 },
                 {
+                    "description": "The current configuration does not include the footprint library 'TestPoint'",
+                    "items": [
+                        {
+                            "description": "Symbol TP5 [TestPoint]",
+                            "pos": {
+                                "x": 129.54,
+                                "y": 505.46
+                            },
+                            "uuid": "69145710-3dfb-5d65-b0c9-6ab26a8ebbb1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol TP5 [TestPoint]",
+                            "pos": {
+                                "x": 129.54,
+                                "y": 505.46
+                            },
+                            "uuid": "69145710-3dfb-5d65-b0c9-6ab26a8ebbb1"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
                     "description": "The current configuration does not include the footprint library 'Capacitor_SMD'",
                     "items": [
                         {
@@ -487,7 +637,7 @@
                             "description": "Symbol J6 [Conn_01x07]",
                             "pos": {
                                 "x": 142.24,
-                                "y": 381.0
+                                "y": 347.98
                             },
                             "uuid": "1c69184f-53d1-5458-a2e4-d913ac4cb588"
                         }
@@ -502,7 +652,7 @@
                             "description": "Symbol J6 [Conn_01x07]",
                             "pos": {
                                 "x": 142.24,
-                                "y": 381.0
+                                "y": 347.98
                             },
                             "uuid": "1c69184f-53d1-5458-a2e4-d913ac4cb588"
                         }
@@ -517,7 +667,7 @@
                             "description": "Symbol SW4 [SW_Push]",
                             "pos": {
                                 "x": 152.4,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "a776eb11-644e-5535-be5b-06eb8f2ee519"
                         }
@@ -532,7 +682,7 @@
                             "description": "Symbol SW4 [SW_Push]",
                             "pos": {
                                 "x": 152.4,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "a776eb11-644e-5535-be5b-06eb8f2ee519"
                         }
@@ -541,6 +691,36 @@
                     "type": "lib_symbol_issues"
                 },
                 {
+                    "description": "The current configuration does not include the footprint library 'TestPoint'",
+                    "items": [
+                        {
+                            "description": "Symbol TP6 [TestPoint]",
+                            "pos": {
+                                "x": 152.4,
+                                "y": 505.46
+                            },
+                            "uuid": "5a708d00-7b20-5964-ae36-ce0aea4f10ba"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol TP6 [TestPoint]",
+                            "pos": {
+                                "x": 152.4,
+                                "y": 505.46
+                            },
+                            "uuid": "5a708d00-7b20-5964-ae36-ce0aea4f10ba"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
                     "description": "The current configuration does not include the footprint library 'Capacitor_SMD'",
                     "items": [
                         {
@@ -595,6 +775,36 @@
                                 "y": 149.86
                             },
                             "uuid": "768ec2b6-3cb7-519e-9390-c8522a2ef83d"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'TestPoint'",
+                    "items": [
+                        {
+                            "description": "Symbol TP7 [TestPoint]",
+                            "pos": {
+                                "x": 172.72,
+                                "y": 505.46
+                            },
+                            "uuid": "2637b125-773b-5efd-8565-47104b74d24e"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol TP7 [TestPoint]",
+                            "pos": {
+                                "x": 172.72,
+                                "y": 505.46
+                            },
+                            "uuid": "2637b125-773b-5efd-8565-47104b74d24e"
                         }
                     ],
                     "severity": "warning",
@@ -622,7 +832,7 @@
                             "description": "Symbol R12 [R]",
                             "pos": {
                                 "x": 185.42,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "978144f8-4115-55d7-a938-320e2864fd12"
                         }
@@ -637,7 +847,7 @@
                             "description": "Symbol R12 [R]",
                             "pos": {
                                 "x": 185.42,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "978144f8-4115-55d7-a938-320e2864fd12"
                         }
@@ -652,7 +862,7 @@
                             "description": "Symbol C25 [C]",
                             "pos": {
                                 "x": 185.42,
-                                "y": 490.22
+                                "y": 457.2
                             },
                             "uuid": "3bd20e43-0321-5e8f-aa6f-e134cc2ae853"
                         }
@@ -667,7 +877,7 @@
                             "description": "Symbol C25 [C]",
                             "pos": {
                                 "x": 185.42,
-                                "y": 490.22
+                                "y": 457.2
                             },
                             "uuid": "3bd20e43-0321-5e8f-aa6f-e134cc2ae853"
                         }
@@ -682,7 +892,7 @@
                             "description": "Symbol C19 [C]",
                             "pos": {
                                 "x": 190.5,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "4902c666-356d-564f-8f86-a2b7bc6410b1"
                         }
@@ -697,7 +907,7 @@
                             "description": "Symbol C19 [C]",
                             "pos": {
                                 "x": 190.5,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "4902c666-356d-564f-8f86-a2b7bc6410b1"
                         }
@@ -736,13 +946,43 @@
                     "type": "lib_symbol_issues"
                 },
                 {
+                    "description": "The current configuration does not include the footprint library 'TestPoint'",
+                    "items": [
+                        {
+                            "description": "Symbol TP8 [TestPoint]",
+                            "pos": {
+                                "x": 195.58,
+                                "y": 505.46
+                            },
+                            "uuid": "46ddaa7c-190d-5512-85a8-9fef812e0986"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol TP8 [TestPoint]",
+                            "pos": {
+                                "x": 195.58,
+                                "y": 505.46
+                            },
+                            "uuid": "46ddaa7c-190d-5512-85a8-9fef812e0986"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
                     "description": "The current configuration does not include the footprint library 'Package_SO'",
                     "items": [
                         {
                             "description": "Symbol U6 [PCM5102A]",
                             "pos": {
                                 "x": 203.2,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "49155820-30f3-5f14-acbd-ef5af5618dc7"
                         }
@@ -757,7 +997,7 @@
                             "description": "Symbol U6 [PCM5102A]",
                             "pos": {
                                 "x": 203.2,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "49155820-30f3-5f14-acbd-ef5af5618dc7"
                         }
@@ -787,7 +1027,7 @@
                             "description": "Symbol C26 [C]",
                             "pos": {
                                 "x": 210.82,
-                                "y": 490.22
+                                "y": 457.2
                             },
                             "uuid": "4692d79c-600a-5afa-8611-fa3d7e134891"
                         }
@@ -802,7 +1042,7 @@
                             "description": "Symbol C26 [C]",
                             "pos": {
                                 "x": 210.82,
-                                "y": 490.22
+                                "y": 457.2
                             },
                             "uuid": "4692d79c-600a-5afa-8611-fa3d7e134891"
                         }
@@ -817,7 +1057,7 @@
                             "description": "Symbol D1 [LED]",
                             "pos": {
                                 "x": 215.9,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "b7142cdb-95ab-544a-87ae-312358314395"
                         }
@@ -832,9 +1072,39 @@
                             "description": "Symbol D1 [LED]",
                             "pos": {
                                 "x": 215.9,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "b7142cdb-95ab-544a-87ae-312358314395"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'TestPoint'",
+                    "items": [
+                        {
+                            "description": "Symbol TP9 [TestPoint]",
+                            "pos": {
+                                "x": 215.9,
+                                "y": 505.46
+                            },
+                            "uuid": "0ae7a520-c376-5154-9c72-90d3eb4998d9"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol TP9 [TestPoint]",
+                            "pos": {
+                                "x": 215.9,
+                                "y": 505.46
+                            },
+                            "uuid": "0ae7a520-c376-5154-9c72-90d3eb4998d9"
                         }
                     ],
                     "severity": "warning",
@@ -877,7 +1147,7 @@
                             "description": "Symbol C20 [C]",
                             "pos": {
                                 "x": 226.06,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "10c3e03e-094a-5385-99eb-be48d1b65fc1"
                         }
@@ -892,7 +1162,7 @@
                             "description": "Symbol C20 [C]",
                             "pos": {
                                 "x": 226.06,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "10c3e03e-094a-5385-99eb-be48d1b65fc1"
                         }
@@ -907,9 +1177,39 @@
                             "description": "Symbol #FLG03 [PWR_FLAG]",
                             "pos": {
                                 "x": 233.68,
-                                "y": 490.22
+                                "y": 457.2
                             },
                             "uuid": "dbe299cd-159c-5d4f-8b2c-b7ccd2e91610"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'TestPoint'",
+                    "items": [
+                        {
+                            "description": "Symbol TP10 [TestPoint]",
+                            "pos": {
+                                "x": 238.76,
+                                "y": 505.46
+                            },
+                            "uuid": "6d6b609f-9fb7-5d8b-84e0-dc12812b2289"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol TP10 [TestPoint]",
+                            "pos": {
+                                "x": 238.76,
+                                "y": 505.46
+                            },
+                            "uuid": "6d6b609f-9fb7-5d8b-84e0-dc12812b2289"
                         }
                     ],
                     "severity": "warning",
@@ -922,7 +1222,7 @@
                             "description": "Symbol J3 [Conn_01x04]",
                             "pos": {
                                 "x": 241.3,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "24af224c-5794-5dbe-9852-d023f786f84d"
                         }
@@ -937,7 +1237,7 @@
                             "description": "Symbol J3 [Conn_01x04]",
                             "pos": {
                                 "x": 241.3,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "24af224c-5794-5dbe-9852-d023f786f84d"
                         }
@@ -952,7 +1252,7 @@
                             "description": "Symbol C13 [C]",
                             "pos": {
                                 "x": 243.84,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "1b8e1167-cc6a-5079-85e7-ab9c7209669d"
                         }
@@ -967,7 +1267,7 @@
                             "description": "Symbol C13 [C]",
                             "pos": {
                                 "x": 243.84,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "1b8e1167-cc6a-5079-85e7-ab9c7209669d"
                         }
@@ -1042,7 +1342,7 @@
                             "description": "Symbol C21 [C]",
                             "pos": {
                                 "x": 259.08,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "d82d6124-742c-5149-8bae-db304252b952"
                         }
@@ -1057,7 +1357,7 @@
                             "description": "Symbol C21 [C]",
                             "pos": {
                                 "x": 259.08,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "d82d6124-742c-5149-8bae-db304252b952"
                         }
@@ -1072,9 +1372,39 @@
                             "description": "Symbol #FLG04 [PWR_FLAG]",
                             "pos": {
                                 "x": 259.08,
-                                "y": 490.22
+                                "y": 457.2
                             },
                             "uuid": "ae476996-e4aa-566f-aa4a-ead3051a3d75"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
+                    "description": "The current configuration does not include the footprint library 'TestPoint'",
+                    "items": [
+                        {
+                            "description": "Symbol TP11 [TestPoint]",
+                            "pos": {
+                                "x": 259.08,
+                                "y": 505.46
+                            },
+                            "uuid": "a3f83974-c841-5005-8d46-5b30dedb54fd"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Connector'",
+                    "items": [
+                        {
+                            "description": "Symbol TP11 [TestPoint]",
+                            "pos": {
+                                "x": 259.08,
+                                "y": 505.46
+                            },
+                            "uuid": "a3f83974-c841-5005-8d46-5b30dedb54fd"
                         }
                     ],
                     "severity": "warning",
@@ -1087,7 +1417,7 @@
                             "description": "Symbol R13 [R]",
                             "pos": {
                                 "x": 266.7,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "23484952-6898-5b0d-8cbb-4dccd08e2236"
                         }
@@ -1102,7 +1432,7 @@
                             "description": "Symbol R13 [R]",
                             "pos": {
                                 "x": 266.7,
-                                "y": 289.56
+                                "y": 256.54
                             },
                             "uuid": "23484952-6898-5b0d-8cbb-4dccd08e2236"
                         }
@@ -1117,7 +1447,7 @@
                             "description": "Symbol C14 [C]",
                             "pos": {
                                 "x": 266.7,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "5bb455ff-0c41-5af2-999e-89b5ca78f706"
                         }
@@ -1132,7 +1462,7 @@
                             "description": "Symbol C14 [C]",
                             "pos": {
                                 "x": 266.7,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "5bb455ff-0c41-5af2-999e-89b5ca78f706"
                         }
@@ -1177,7 +1507,7 @@
                             "description": "Symbol J7 [AudioJack4]",
                             "pos": {
                                 "x": 284.48,
-                                "y": 490.22
+                                "y": 457.2
                             },
                             "uuid": "9b215fba-6218-56b3-8888-c6037dba3b8c"
                         }
@@ -1192,39 +1522,9 @@
                             "description": "Symbol J7 [AudioJack4]",
                             "pos": {
                                 "x": 284.48,
-                                "y": 490.22
+                                "y": 457.2
                             },
                             "uuid": "9b215fba-6218-56b3-8888-c6037dba3b8c"
-                        }
-                    ],
-                    "severity": "warning",
-                    "type": "lib_symbol_issues"
-                },
-                {
-                    "description": "The current configuration does not include the footprint library 'Capacitor_SMD'",
-                    "items": [
-                        {
-                            "description": "Symbol C11 [C]",
-                            "pos": {
-                                "x": 287.02,
-                                "y": 233.68
-                            },
-                            "uuid": "eb81c833-b545-554f-a4c3-c0c172d1f36a"
-                        }
-                    ],
-                    "severity": "warning",
-                    "type": "footprint_link_issues"
-                },
-                {
-                    "description": "The current configuration does not include the symbol library 'Device'",
-                    "items": [
-                        {
-                            "description": "Symbol C11 [C]",
-                            "pos": {
-                                "x": 287.02,
-                                "y": 233.68
-                            },
-                            "uuid": "eb81c833-b545-554f-a4c3-c0c172d1f36a"
                         }
                     ],
                     "severity": "warning",
@@ -1237,7 +1537,7 @@
                             "description": "Symbol C15 [C]",
                             "pos": {
                                 "x": 289.56,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "c4f9e97f-27ad-50f8-8da2-7d198c34f33c"
                         }
@@ -1252,7 +1552,7 @@
                             "description": "Symbol C15 [C]",
                             "pos": {
                                 "x": 289.56,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "c4f9e97f-27ad-50f8-8da2-7d198c34f33c"
                         }
@@ -1267,7 +1567,7 @@
                             "description": "Symbol C22 [C]",
                             "pos": {
                                 "x": 292.1,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "ae98e5a9-4843-5aa6-a349-33ef1b942d84"
                         }
@@ -1282,7 +1582,7 @@
                             "description": "Symbol C22 [C]",
                             "pos": {
                                 "x": 292.1,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "ae98e5a9-4843-5aa6-a349-33ef1b942d84"
                         }
@@ -1357,7 +1657,7 @@
                             "description": "Symbol J4 [Conn_01x05]",
                             "pos": {
                                 "x": 307.34,
-                                "y": 292.1
+                                "y": 259.08
                             },
                             "uuid": "36281130-51c2-5ec4-ad01-cd09dd75dedd"
                         }
@@ -1372,7 +1672,7 @@
                             "description": "Symbol J4 [Conn_01x05]",
                             "pos": {
                                 "x": 307.34,
-                                "y": 292.1
+                                "y": 259.08
                             },
                             "uuid": "36281130-51c2-5ec4-ad01-cd09dd75dedd"
                         }
@@ -1387,7 +1687,7 @@
                             "description": "Symbol C16 [C]",
                             "pos": {
                                 "x": 312.42,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "87ef177a-852e-5e9e-86c4-4c5cacccb07b"
                         }
@@ -1402,7 +1702,7 @@
                             "description": "Symbol C16 [C]",
                             "pos": {
                                 "x": 312.42,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "87ef177a-852e-5e9e-86c4-4c5cacccb07b"
                         }
@@ -1477,7 +1777,7 @@
                             "description": "Symbol R15 [R]",
                             "pos": {
                                 "x": 335.28,
-                                "y": 292.1
+                                "y": 259.08
                             },
                             "uuid": "38d4ddda-c0ce-582c-91d5-8783ebe15825"
                         }
@@ -1492,7 +1792,7 @@
                             "description": "Symbol R15 [R]",
                             "pos": {
                                 "x": 335.28,
-                                "y": 292.1
+                                "y": 259.08
                             },
                             "uuid": "38d4ddda-c0ce-582c-91d5-8783ebe15825"
                         }
@@ -1507,7 +1807,7 @@
                             "description": "Symbol C17 [C]",
                             "pos": {
                                 "x": 335.28,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "68d06148-4a9a-59ff-ae7b-df3a1b3938e9"
                         }
@@ -1522,7 +1822,7 @@
                             "description": "Symbol C17 [C]",
                             "pos": {
                                 "x": 335.28,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "68d06148-4a9a-59ff-ae7b-df3a1b3938e9"
                         }
@@ -1537,7 +1837,7 @@
                             "description": "Symbol U7 [TPA6132A2RTE]",
                             "pos": {
                                 "x": 340.36,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "3a77980e-bc1a-5aca-8eec-9ed2271a6fa1"
                         }
@@ -1552,7 +1852,7 @@
                             "description": "Symbol U7 [TPA6132A2RTE]",
                             "pos": {
                                 "x": 340.36,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "3a77980e-bc1a-5aca-8eec-9ed2271a6fa1"
                         }
@@ -1627,7 +1927,7 @@
                             "description": "Symbol R16 [R]",
                             "pos": {
                                 "x": 358.14,
-                                "y": 292.1
+                                "y": 259.08
                             },
                             "uuid": "c592cc8a-8af0-5533-b301-104c06a68ade"
                         }
@@ -1642,7 +1942,7 @@
                             "description": "Symbol R16 [R]",
                             "pos": {
                                 "x": 358.14,
-                                "y": 292.1
+                                "y": 259.08
                             },
                             "uuid": "c592cc8a-8af0-5533-b301-104c06a68ade"
                         }
@@ -1657,7 +1957,7 @@
                             "description": "Symbol C18 [C]",
                             "pos": {
                                 "x": 358.14,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "417beeca-f9fc-5647-a0f3-7031a245bd25"
                         }
@@ -1672,7 +1972,7 @@
                             "description": "Symbol C18 [C]",
                             "pos": {
                                 "x": 358.14,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "417beeca-f9fc-5647-a0f3-7031a245bd25"
                         }
@@ -1747,7 +2047,7 @@
                             "description": "Symbol C23 [C]",
                             "pos": {
                                 "x": 378.46,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "5f55faa9-1662-563c-8538-775fb7d3fda7"
                         }
@@ -1762,7 +2062,7 @@
                             "description": "Symbol C23 [C]",
                             "pos": {
                                 "x": 378.46,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "5f55faa9-1662-563c-8538-775fb7d3fda7"
                         }
@@ -1777,7 +2077,7 @@
                             "description": "Symbol R17 [R]",
                             "pos": {
                                 "x": 386.08,
-                                "y": 292.1
+                                "y": 259.08
                             },
                             "uuid": "c82e5ee8-207a-5bc5-a8a5-b002f2d1eefe"
                         }
@@ -1792,7 +2092,7 @@
                             "description": "Symbol R17 [R]",
                             "pos": {
                                 "x": 386.08,
-                                "y": 292.1
+                                "y": 259.08
                             },
                             "uuid": "c82e5ee8-207a-5bc5-a8a5-b002f2d1eefe"
                         }
@@ -1807,7 +2107,7 @@
                             "description": "Symbol R19 [R]",
                             "pos": {
                                 "x": 386.08,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "19bb8c39-e196-5fb9-8208-14b59256fce5"
                         }
@@ -1822,7 +2122,7 @@
                             "description": "Symbol R19 [R]",
                             "pos": {
                                 "x": 386.08,
-                                "y": 388.62
+                                "y": 358.14
                             },
                             "uuid": "19bb8c39-e196-5fb9-8208-14b59256fce5"
                         }
@@ -1897,7 +2197,7 @@
                             "description": "Symbol C24 [C]",
                             "pos": {
                                 "x": 403.86,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "4accd86e-91e3-5b5d-b9e3-ebede750801f"
                         }
@@ -1912,7 +2212,7 @@
                             "description": "Symbol C24 [C]",
                             "pos": {
                                 "x": 403.86,
-                                "y": 447.04
+                                "y": 414.02
                             },
                             "uuid": "4accd86e-91e3-5b5d-b9e3-ebede750801f"
                         }
@@ -1927,7 +2227,7 @@
                             "description": "Symbol C12 [C]",
                             "pos": {
                                 "x": 416.56,
-                                "y": 292.1
+                                "y": 259.08
                             },
                             "uuid": "f8174aab-2687-54f7-9976-4798a3dde706"
                         }
@@ -1942,7 +2242,7 @@
                             "description": "Symbol C12 [C]",
                             "pos": {
                                 "x": 416.56,
-                                "y": 292.1
+                                "y": 259.08
                             },
                             "uuid": "f8174aab-2687-54f7-9976-4798a3dde706"
                         }
@@ -1981,13 +2281,43 @@
                     "type": "lib_symbol_issues"
                 },
                 {
+                    "description": "The current configuration does not include the footprint library 'Capacitor_SMD'",
+                    "items": [
+                        {
+                            "description": "Symbol C11 [C]",
+                            "pos": {
+                                "x": 426.72,
+                                "y": 175.26
+                            },
+                            "uuid": "eb81c833-b545-554f-a4c3-c0c172d1f36a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "footprint_link_issues"
+                },
+                {
+                    "description": "The current configuration does not include the symbol library 'Device'",
+                    "items": [
+                        {
+                            "description": "Symbol C11 [C]",
+                            "pos": {
+                                "x": 426.72,
+                                "y": 175.26
+                            },
+                            "uuid": "eb81c833-b545-554f-a4c3-c0c172d1f36a"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "lib_symbol_issues"
+                },
+                {
                     "description": "The current configuration does not include the footprint library 'Resistor_SMD'",
                     "items": [
                         {
                             "description": "Symbol R20 [R]",
                             "pos": {
                                 "x": 447.04,
-                                "y": 381.0
+                                "y": 350.52
                             },
                             "uuid": "c33f6fe1-b605-590e-89be-9637b8709905"
                         }
@@ -2002,7 +2332,7 @@
                             "description": "Symbol R20 [R]",
                             "pos": {
                                 "x": 447.04,
-                                "y": 381.0
+                                "y": 350.52
                             },
                             "uuid": "c33f6fe1-b605-590e-89be-9637b8709905"
                         }
@@ -2047,7 +2377,7 @@
                             "description": "Symbol R21 [R]",
                             "pos": {
                                 "x": 480.06,
-                                "y": 381.0
+                                "y": 350.52
                             },
                             "uuid": "06858f03-acd6-5839-986c-def80b307c83"
                         }
@@ -2062,7 +2392,7 @@
                             "description": "Symbol R21 [R]",
                             "pos": {
                                 "x": 480.06,
-                                "y": 381.0
+                                "y": 350.52
                             },
                             "uuid": "06858f03-acd6-5839-986c-def80b307c83"
                         }
@@ -2077,7 +2407,7 @@
                             "description": "Symbol J8 [AudioJack4]",
                             "pos": {
                                 "x": 513.08,
-                                "y": 381.0
+                                "y": 350.52
                             },
                             "uuid": "1eab45f2-4f3c-5024-9906-aa9821d19f37"
                         }
@@ -2092,7 +2422,7 @@
                             "description": "Symbol J8 [AudioJack4]",
                             "pos": {
                                 "x": 513.08,
-                                "y": 381.0
+                                "y": 350.52
                             },
                             "uuid": "1eab45f2-4f3c-5024-9906-aa9821d19f37"
                         }

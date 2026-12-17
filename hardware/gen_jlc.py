@@ -88,6 +88,8 @@ def bom(board, out):
     parts, _ = netlist(board)
     lines = {}
     for ref, p in parts.items():
+        if p["fp"].startswith("TestPoint:"):
+            continue  # bare pads, not assembled
         fp = p["fp"].split(":")[1]
         lines.setdefault((p["value"], fp), []).append(ref)
     key = lambda r: (r.rstrip("0123456789"), int(r[len(r.rstrip("0123456789")):]))
@@ -96,7 +98,7 @@ def bom(board, out):
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
         for (value, fp), refs in sorted(lines.items(), key=lambda kv: key(min(kv[1], key=key))):
             w.writerow([value, ",".join(sorted(refs, key=key)), fp, LCSC.get((value, fp), "")])
-    return set(parts), sum(1 for k in lines if k in LCSC), len(lines)
+    return {r for refs in lines.values() for r in refs}, sum(1 for k in lines if k in LCSC), len(lines)
 
 
 def easyeda_pads(lcsc):
