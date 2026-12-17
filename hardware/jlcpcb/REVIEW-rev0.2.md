@@ -7,7 +7,7 @@ Review of the order files in this folder before anything is ordered. Stock and p
 The files are ready to upload. Three questions are not file problems; settle them before paying:
 
 1. **Key boards.** Their hall sensor positions are approximate (SPEC M4: they must be measured on a real alto). Boards ordered now will likely need a second spin.
-2. **No mounting holes on any board.** The body (SPEC M5, M6) isn't designed yet, so how the boards are held is open. Adding holes later means another spin of every board.
+2. ~~No mounting holes on any board.~~ Added 2026-12-17: M2 SMT spacers (LCSC C5221851, 6,080 in stock) on every board, screwed from outside the body (hardware README, Mounting). Their hole and pad follow PEM's SMTSO-M2 pattern; confirm them against the YIYUAN drawing.
 3. **Two parts JLCPCB can't place:** TPA6132A2 (main U7) and MS4525DO (neck U1). See Parts.
 
 ## Gerbers and drills

@@ -76,6 +76,22 @@ The only remaining DRC findings are library-table warnings from the local KiCad 
 
   Front F is left out, so the left hand fits the 12 inputs the schematic gives it. Palm F plays the same note.
 
+## Mounting
+
+Each board carries M2 SMT threaded spacers (YIYUAN SMTSOM230BTR, LCSC C5221851: 5.56 mm flange, 3 mm tall, 1.53 mm shank) on its part side. JLCPCB places them with the other top-side parts. An M2 screw comes from outside the body's back wall, up a printed pillar, and into the spacer. The card guides hold each board sideways and in depth. The spacers stop it sliding along the body and rattling.
+
+| Board | Spacers (KiCad mm) | Screw |
+|---|---|---|
+| Main | H1 (4, 89) | M2 x 8; the pillar meets the spacer, since the parts face the back |
+| Neck | H1 (22, 47.5) | M2 x 10, through the board from the bare side |
+| Upper keys | H1 (15.5, 16.5), H2 (34.5, 108) | M2 x 10 |
+| Lower keys | H1 (18, 5), H2 (32, 68) | M2 x 10 |
+
+- Each spot is the one place on its board with 3.5 mm clear of copper and parts. The main and neck boards are dense, so they get one spacer each; the card guides take the rest of the load.
+- `MOUNTS` in `gen_pcb.py` lists them. `build` places them before packing, so a full rebuild routes round them. The body script reads the same list for its pillars.
+- Footprint `SMT_Standoff_M2_D5.56_L3`: plated 4.25 mm hole, 6.6 mm pad, board-only, no net, so the planes clear round it. **Assumption:** the spacer's datasheet could not be read; the hole and pad follow PEM's SMTSO-M2 pattern for 1.6 mm boards. Confirm against the YIYUAN drawing before ordering.
+- Added in place on the routed rev 0.2 boards, without re-routing: DRC 0 errors, 0 unconnected, 0 parity on all four.
+
 ## JLCPCB order files
 
 [`gen_jlc.py`](gen_jlc.py) writes the order files for each routed board to [`jlcpcb/`](jlcpcb/). Run it with KiCad's Python after `gen_pcb.py`:
@@ -98,7 +114,8 @@ The only remaining DRC findings are library-table warnings from the local KiCad 
 
 - Look over the label positions in KiCad. A few labels in dense spots sit up to 4 mm from their part.
 - Read the [rev 0.2 order review](jlcpcb/REVIEW-rev0.2.md): live stock, the two parts JLCPCB cannot place, and the open questions.
-- Add mounting holes once the Fusion body defines how the boards are held, and move the key sensors to measured alto positions (SPEC M4).
+- Move the key sensors to measured alto positions (SPEC M4).
+- Confirm the mounting spacer's hole and pad against the YIYUAN SMTSOM230BTR drawing (see Mounting).
 
 ## Rev 0.2: test points
 

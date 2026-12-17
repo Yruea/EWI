@@ -31,6 +31,26 @@ POWER = ["GND", "VBUS", "SYS", "BAT", "+3V3", "A3V3", "PWR_EN", "KEY_VDD", "HPVD
 OPENS = {"Jack_3.5mm_PJ320D_Horizontal": "-x", "USB_C_Receptacle_HRO_TYPE-C-31-M-12": "+y", "SW_SPDT_PCM12": "+y",
          "TE_MS4525DO_SS_J-Lead": "+y", "NXP_SOP-8_Case1369_SidePort": "+y"}  # sensors: port side
 
+# Mounting spacers (SMT threaded M2, part side), KiCad mm. Each sits on the one spot with 3.5 mm clear of
+# copper and parts after routing; the card guides in the body hold the rest, so dense boards get one.
+# The body's pillars (cad/ewi_body.py, board_mounts) read these.
+MOUNTS = {"ewi-main": [(4.0, 89.0)], "ewi-neck": [(22.0, 47.5)],
+          "ewi-keys-upper": [(15.5, 16.5), (34.5, 108.0)], "ewi-keys-lower": [(18.0, 5.0), (32.0, 68.0)]}
+
+
+def add_mounts(b, name):
+    """Board-only standoff footprints H1.. at MOUNTS[name]; no net, so planes clear round them."""
+    out = {}
+    for i, (x, y) in enumerate(MOUNTS.get(name, [])):
+        fp = load_fp("EWI:SMT_Standoff_M2_D5.56_L3")
+        fp.SetReference(f"H{i + 1}"); fp.SetValue("SMTSOM230BTR")
+        fp.Reference().SetLayer(pcbnew.F_Fab)  # the spacer's own silk ring marks it; a label won't fit by an edge
+        fp.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+        b.Add(fp)
+        out[fp.GetReference()] = fp
+    return out
+
+
 BOARDS = {
     "ewi-main": dict(
         size=(32, 110), layers=4,
@@ -219,7 +239,9 @@ def build(name, cfg):
         c = crt(fp)
         fp.Move(pcbnew.VECTOR2I(MM(x) - c.GetCenter().x, MM(y) - c.GetCenter().y))
 
-    placed = set()
+    mounts = add_mounts(b, name)  # placed first, so the packing keeps clear of them
+    fps |= mounts
+    placed = set(mounts)
     for ref, (x, y, face) in cfg["fixed"].items():
         fp = fps[ref]
         ang = face if isinstance(face, (int, float)) else opening_angle(fp, face)

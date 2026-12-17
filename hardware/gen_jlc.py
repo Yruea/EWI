@@ -24,6 +24,7 @@ CACHE = HERE / ".tools" / "easyeda"  # EasyEDA footprints of the LCSC parts, fet
 # first, then the in-stock part named in the schematic). No number: TPA6132A2 (listed, 0 stock) and
 # MS4525DO (not listed). Those lines need JLCPCB global sourcing or hand soldering.
 LCSC = {
+    ("SMTSOM230BTR", "SMT_Standoff_M2_D5.56_L3"): "C5221851",  # M2 SMT spacer, 6,080 in stock (LCSC, 2026-12-17)
     # resistors, 0402 1% thick film unless noted
     ("10", "R_0402_1005Metric"): "C25077",            # basic
     ("1k", "R_0402_1005Metric"): "C11702",            # basic
@@ -94,6 +95,9 @@ def bom(board, out):
             continue  # bare pads, not assembled
         fp = p["fp"].split(":")[1]
         lines.setdefault((p["value"], fp), []).append(ref)
+    for f in pcbnew.LoadBoard(str(HERE / board / f"{board}.kicad_pcb")).GetFootprints():
+        if f.GetReference().startswith("H"):  # board-only mounting spacers: not in the schematic, still assembled
+            lines.setdefault((f.GetValue(), f.GetFPID().GetLibItemName().wx_str()), []).append(f.GetReference())
     key = lambda r: (r.rstrip("0123456789"), int(r[len(r.rstrip("0123456789")):]))
     with open(out, "w", newline="", encoding="utf8") as f:
         w = csv.writer(f)

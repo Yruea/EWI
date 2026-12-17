@@ -96,7 +96,7 @@ Mass estimate, from Fusion volumes: body 332 cm³ PA12 (about 335 g), leather pa
 | 2 | Magnet size and gap: field above 6.8 mT pressed, below 0.5 mT released | M13 | one printed key + DRV5033 + magnets |
 | 3 | Confirm the MP3V5004GP pinout matches the 5 V family's SOP-8 (assumed) | neck board | datasheet for the 3 V part, or a continuity check |
 | 4 | Confirm the TRS type A pin mapping (tip = pin 5, ring = pin 4; assumed) | I3 | MIDI Association RP-054 drawing, or a TRS-to-DIN adapter test |
-| 5 | Add mounting holes from the body, then order | all boards | body bosses designed |
+| 5 | Confirm the SMT spacer hole and pad (4.25 / 6.6 mm, PEM SMTSO-M2 pattern; YIYUAN drawing not read), then order | all boards | the YIYUAN SMTSOM230BTR drawing |
 | 6 | Cast a test bladder; tune squeeze against the bite sensor | bite feel | silicone, a printed mould |
 | 7 | Mouthpiece test rig: log breath and bite at 2-5 kSPS | R1-R5, V1 | neck board + printed mouthpiece |
 | 8 | Board bring-up, 9 stages | V6 | assembled boards ([checklist](bringup.md)) |

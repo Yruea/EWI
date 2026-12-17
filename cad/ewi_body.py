@@ -199,6 +199,64 @@ def local_surface_z(frame, lx, ly, front=True):
     return d.dotProduct(n)
 
 
+def mounts_from_gen_pcb():
+    """MOUNTS from hardware/gen_pcb.py: board name -> [(x, y)] of its SMT spacers, KiCad mm."""
+    tree = ast.parse((REPO / "hardware" / "gen_pcb.py").read_text(encoding="utf8"))
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "MOUNTS":
+            return ast.literal_eval(node.value)
+    raise RuntimeError("MOUNTS not found in gen_pcb.py")
+
+
+# Board mounting: each board's SMT spacer (3 mm tall, on its part side) takes an M2 screw driven from outside
+# the back wall, up a printed pillar. Key and neck boards: the pillar meets the bare face and the screw passes
+# through the board into the spacer above. Main board (parts face the back): the pillar meets the spacer.
+MOUNT = dict(spacer_h=3.0, spacer_r=2.78, pillar_r=3.5, hole_r=1.2, cb_r=2.2, engage=6.0, head_r=1.9, head_h=1.3)
+
+
+def board_mounts(design):
+    """Pillars, screw holes, spacers and screws for every board's mounting points. Returns their (x, y) list."""
+    root = design.rootComponent
+    occ = {o.component.name: o for o in root.occurrences}
+    AP = design.appearances.itemByName
+    JOIN, CUT = adsk.fusion.FeatureOperations.JoinFeatureOperation, adsk.fusion.FeatureOperations.CutFeatureOperation
+    NEW = adsk.fusion.FeatureOperations.NewBodyFeatureOperation
+    body, kc = occ["Body"].component, occ["Keywork and trim"].component
+    m = MOUNT
+    plan = board_plan(keys_from_gen_pcb())
+    plan["ewi-neck"] = (-13.0, P["neck_board_top"], -0.8)
+    done = []
+    for name, spots in mounts_from_gen_pcb().items():
+        for kx, ky in spots:
+            if name == "ewi-main":  # flipped about Y, parts toward the back
+                x, y = 16.0 - kx, P["main_bottom"] + 110 - ky
+                top = P["main_z"] - 1.6  # part side
+                z_end, sp = top - m["spacer_h"], (top - m["spacer_h"], top)
+                tip = z_end + 2.0  # M2 x 8
+            else:
+                ox, ytop, zb = plan[name]
+                x, y = ox + kx, ytop - ky
+                z_end, sp = zb, (zb + 1.6, zb + 1.6 + m["spacer_h"])
+                tip = zb + 1.6 + 2.4  # M2 x 10
+            W, D, n = section_at(y)
+            a, b = W / 2, D / 2
+            xs = min(abs(x) + m["pillar_r"], a - 0.01)
+            z_out = -b * (1 - (xs / a) ** n) ** (1 / n)  # outer back surface at the pillar's outer edge
+            host = next(bb for bb in body.bRepBodies if "shell" in bb.name.lower()
+                        and bb.boundingBox.minPoint.y * 10 <= y <= bb.boundingBox.maxPoint.y * 10)
+            _zcyl(body, x, y, z_out + 0.4, z_end, m["pillar_r"], JOIN, host)
+            _zcyl(body, x, y, z_out - 2.0, z_end + 0.1, m["hole_r"], CUT, host)
+            cb = z_end - m["engage"]
+            _zcyl(body, x, y, z_out - 2.0, cb, m["cb_r"], CUT, host)  # counterbore: the head sits deep, short screw
+            for z0, z1, r, ap, nm in ((sp[0], sp[1], m["spacer_r"], "Nickel", "board spacer"),
+                                      (cb - m["head_h"], cb, m["head_r"], "Brass", "board screw"),
+                                      (cb, tip, 1.0, "Brass", "board screw shank")):
+                bd = _zcyl(kc, x, y, z0, z1, r, NEW).bodies.item(0)
+                bd.name, bd.appearance = nm, AP(ap)
+            done.append((name, round(x, 1), round(y, 1), round(z_out, 1), round(z_end, 1)))
+    return done
+
+
 def keys_from_gen_pcb():
     """KEYS from hardware/gen_pcb.py, read without importing it (it needs KiCad's pcbnew)."""
     tree = ast.parse((REPO / "hardware" / "gen_pcb.py").read_text(encoding="utf8"))
@@ -1392,6 +1450,7 @@ def run(_context: str):
     bat = comp("Battery 1S 2000 mAh").component
     block(bat, -bw_ / 2, bw_ / 2, by0, by0 + blen, bz0, bz0 + bt, AP["Glass"], "103450 cell")
 
+    board_mounts(design)
     notch_deck_beads(design)
     add_tubing(design)
     add_bite_line(design)

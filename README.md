@@ -212,7 +212,8 @@ Details, build and test commands: [firmware README](firmware/README.md).
 - [x] Bite bladder: moulded silicone pillow, snap-in lip and press-fit outlet ([cad](cad/README.md))
 - [ ] Cast a test bladder and tune it against the bite sensor
 - [ ] Measure key positions on a real alto; move the key board sensors to match
-- [ ] Mounting holes once the body defines them; then order boards
+- [x] Board mounting: M2 SMT spacers on every board, screwed from outside the back wall through printed pillars
+- [ ] Order boards
 - [ ] Bring-up ([checklist](docs/bringup.md)), measured latency, battery rundown
 
 ## Repository

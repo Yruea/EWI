@@ -115,7 +115,16 @@ Sensor positions come from `hardware/gen_pcb.py` `KEYS` and are still approximat
   they slide onto. It also finds no clash between the plunger keys and any lever. Lever-to-lever
   clearance was checked only around the high F# key.
 
+- **Board mounting.** Each board's M2 SMT spacers take a screw from outside the back wall. The screw runs up a
+  7 mm printed pillar to the board: to its bare face for the key and neck boards, where it passes through the
+  board into the spacer, and to the spacer itself for the main board, whose parts face the back. A 4.4 mm
+  counterbore sinks each brass head so a short screw reaches: M2 x 8 for the main board, M2 x 10 for the rest.
+  `board_mounts` places them from `MOUNTS` in `hardware/gen_pcb.py`. The pillars clear the drain tube, the
+  battery and every joint.
+
 ## Not done yet
+
+- The battery overlaps the bottom shell by about 71 mm³ at y 20-70: check the cradle against the 103450 cell.
 
 - Fit a real MS4525DO to confirm its port height, which was scaled off the drawing.
 - Cast a test bladder and tune its wall and hardness against the bite sensor's range.
