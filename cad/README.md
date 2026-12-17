@@ -1,6 +1,6 @@
 # CAD
 
-`ewi_body.py` builds the instrument body in Autodesk Fusion. Run it from Fusion (Utilities > Scripts and
+`ewi_body.py` builds the body of the Echelis Nightingale in Autodesk Fusion. Run it from Fusion (Utilities > Scripts and
 Add-Ins) or through the Fusion MCP script runner with `EWI_REPO` set to the repository root. Each run makes
 a new design of about 1,300 timeline features, which takes 15 to 20 minutes. For small changes, edit the
 open design and copy the change into the script. Sizes, colours, key styles and lever positions are at the
@@ -14,16 +14,16 @@ The form takes two ideas from existing instruments:
 
 The styling is our own, with no maker's details or marks.
 
-| Front | Back | Main keys | Side and pinky keys | Leather |
-|---|---|---|---|---|
-| ![front](../media/ewi-body-front.png) | ![back](../media/ewi-body-back.png) | ![keys](../media/ewi-body-keys.png) | ![pinky](../media/ewi-body-pinky.png) | ![leather](../media/ewi-body-leather.png) |
+| Front | Back | Main keys | Side and pinky keys | Leather | Name |
+|---|---|---|---|---|---|
+| ![front](../media/ewi-body-front.png) | ![back](../media/ewi-body-back.png) | ![keys](../media/ewi-body-keys.png) | ![pinky](../media/ewi-body-pinky.png) | ![leather](../media/ewi-body-leather.png) | ![name](../media/ewi-body-name.png) |
 
 ## Body
 
 - **Shell.** Glossy maroon, lofted through superellipse cross-sections. It runs from 66 mm wide under the
   right hand down to a 26 mm mouthpiece socket. Side wings flare out where the hands wrap round.
 - **Key deck.** A cream plate that stands 2.5 mm proud of the shell. It is up to 32 mm wide and runs
-  from the shoulder to the neck. "ECHELIS" is engraved 0.5 mm deep along its foot, with brass walls.
+  from the shoulder to the neck. "ECHELIS" and "NIGHTINGALE" are engraved 0.5 mm deep along its foot, with brass walls.
 - **Leather pads.** Quilted oxblood leather pads, 2 mm thick, sit on both wings between y = 100 and
   330 mm. Cross grooves split them into 20 pads.
 - **Bell.** Polished brass with a rolled bead at the mouth. It is offset 9 mm toward the front, so the

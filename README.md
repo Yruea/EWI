@@ -1,6 +1,6 @@
-# Electronic Wind Instrument (EWI)
+# Echelis Nightingale
 
-A breath-controlled instrument that plays like an alto saxophone and makes its own sound. You blow into a mouthpiece and finger 22 saxophone keys. An ESP32-S3 turns breath, bite and fingering into notes for a synth built into the instrument, and sends the same performance out as MIDI over USB, Bluetooth and a TRS jack.
+A breath-controlled electronic wind instrument (EWI) that plays like an alto saxophone and makes its own sound. You blow into a mouthpiece and finger 22 saxophone keys. An ESP32-S3 turns breath, bite and fingering into notes for a synth built into the instrument, and sends the same performance out as MIDI over USB, Bluetooth and a TRS jack.
 
 ![The body in Autodesk Fusion: maroon shell, cream key deck, leather side pads, brass bell](media/ewi-turntable.gif)
 

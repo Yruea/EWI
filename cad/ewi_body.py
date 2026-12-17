@@ -1,4 +1,4 @@
-"""EWI body for Autodesk Fusion: two-tone shell, leather side pads, working sax-style keywork, boards inside.
+"""Echelis Nightingale EWI body for Autodesk Fusion: two-tone shell, leather side pads, working sax-style keywork, boards inside.
 
 Form: a straight body like a Roland Aerophone (flat-fronted, tapered, keys on the front face, mouthpiece in
 line at the top) ending in a flared bell like a Yamaha YDS. Our own styling: maroon chassis, cream key deck
@@ -817,7 +817,7 @@ def run(_context: str):
         ln = sk.sketchCurves.sketchLines.addByTwoPoints(sk.modelToSketchSpace(pt(*start)), sk.modelToSketchSpace(pt(*end)))
         ln.isConstruction = True
         ti = sk.sketchTexts.createInput2(text, mm(height))
-        ti.setAsAlongPath(ln, True, adsk.core.HorizontalAlignments.CenterHorizontalAlignment, 30)
+        ti.setAsAlongPath(ln, True, adsk.core.HorizontalAlignments.CenterHorizontalAlignment, 30 if len(text) < 9 else 15)
         return sk.sketchTexts.add(ti)
 
     lz = surface_z(0, 70)
@@ -826,6 +826,13 @@ def run(_context: str):
     ci.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(1.5)), adsk.fusion.ExtentDirections.NegativeExtentDirection)
     ci.participantBodies = [piece["Bottom deck"]]
     for f in feats.extrudeFeatures.add(ci).faces:  # brass-filled look: the engraved walls and floors
+        f.appearance = AP["Brass"]
+    nz = surface_z(-5.5, 70) + 1.0  # model name, smaller, beside the maker's name
+    name = text_along(body_c, offset_plane(body_c, body_c.xYConstructionPlane, nz), (-4.0, 35, nz), (-4.0, 105, nz), "NIGHTINGALE", 2.8)
+    ci = feats.extrudeFeatures.createInput(name, CUT)
+    ci.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(1.5)), adsk.fusion.ExtentDirections.NegativeExtentDirection)
+    ci.participantBodies = [piece["Bottom deck"]]
+    for f in feats.extrudeFeatures.add(ci).faces:
         f.appearance = AP["Brass"]
     for x, wd, ht, lbl in ports:
         zl = pz - 0.3 - ht - 2.6
