@@ -11,7 +11,6 @@
 #include "io.h"
 #include "nimble/nimble_port.h"
 #include "nimble/nimble_port_freertos.h"
-#include "nvs_flash.h"
 #include "services/gap/ble_svc_gap.h"
 #include "services/gatt/ble_svc_gatt.h"
 
@@ -105,12 +104,6 @@ static void host_task(void *arg)
 
 void ble_init(void)
 {
-    esp_err_t err = nvs_flash_init();  // the BLE stack keeps PHY calibration in NVS
-    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-        ESP_ERROR_CHECK(nvs_flash_erase());
-        err = nvs_flash_init();
-    }
-    ESP_ERROR_CHECK(err);
     ESP_ERROR_CHECK(nimble_port_init());
     ble_hs_cfg.sync_cb = on_sync;
     ble_svc_gap_init();
@@ -133,7 +126,12 @@ static void send_packet(void)
     ewi_blemidi_reset(&packet, payload_max);
 }
 
-// Both functions below run only in the control task, so the packet needs no lock.
+bool ble_connected(void)
+{
+    return subscribed;
+}
+
+// The two functions below run only in the control task, so the packet needs no lock.
 void ble_midi_send(uint8_t status, uint8_t d1, uint8_t d2)
 {
     if (!subscribed) return;

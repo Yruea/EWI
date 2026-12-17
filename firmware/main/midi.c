@@ -50,3 +50,8 @@ void midi_send(uint8_t status, uint8_t d1, uint8_t d2)
     }
     uart_write_bytes(MIDI_UART, msg, 3);  // buffered: never waits on the 1 ms/byte wire
 }
+
+bool usb_connected(void)
+{
+    return tud_midi_mounted();
+}

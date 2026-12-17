@@ -3,6 +3,7 @@
 #include "driver/i2s_std.h"
 #include "esp_check.h"
 #include "ewi_synth.h"
+#include "ewi_ui.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "io.h"
@@ -17,6 +18,12 @@ static i2s_chan_handle_t tx;
 void audio_midi(uint8_t status, uint8_t d1, uint8_t d2)
 {
     ewi_synth_midi(&synth, status, d1, d2);  // called from the control task; the audio task only reads
+}
+
+void audio_apply(const ewi_settings *set)
+{
+    synth.breath_cc = set->breath_cc;
+    synth.gain = set->volume * 0.08f;  // 10 = 0.8, the level the synth was tuned at
 }
 
 static void audio_task(void *arg)

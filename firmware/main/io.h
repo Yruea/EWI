@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "ewi_ui.h"
+
 void keys_init(void);
 // Power the key sensors, latch all 22 at once, shift them in, power off (SPEC key strobe).
 void keys_read(uint8_t raw[4]);
@@ -28,3 +30,11 @@ void ble_init(void);
 void ble_midi_send(uint8_t status, uint8_t d1, uint8_t d2);
 // Call every control tick: sends the queued messages once per BLE connection interval.
 void ble_midi_flush(void);
+bool ble_connected(void);  // a central is subscribed to MIDI
+bool usb_connected(void);  // a USB host has the MIDI interface
+void audio_apply(const ewi_settings *s);
+
+extern ewi_settings settings;    // owned by ui.c; the control task reads it every tick
+extern ewi_ui_status ui_status;  // written by the control task, shown by ui.c
+void settings_load(void);        // from NVS, or the defaults
+void ui_init(void);              // OLED, buttons and the menu task

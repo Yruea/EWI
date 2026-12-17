@@ -4,6 +4,7 @@
 
 #include "ewi_core.h"
 #include "ewi_synth.h"
+#include "ewi_ui.h"
 #include <math.h>
 #include "unity.h"
 
@@ -208,6 +209,64 @@ static void test_blemidi_packet(void)
     TEST_ASSERT_EQUAL_HEX8(0xFF, p.buf[1]);
 }
 
+static void test_menu(void)
+{
+    ewi_settings s;
+    ewi_settings_default(&s);
+    TEST_ASSERT_TRUE(ewi_settings_valid(&s));
+    ewi_menu m = {.item = -1};
+    TEST_ASSERT_FALSE(ewi_menu_button(&m, &s, EWI_BTN_UP));  // home screen: UP does nothing
+    TEST_ASSERT_EQUAL(-1, m.item);
+    ewi_menu_button(&m, &s, EWI_BTN_MENU);
+    TEST_ASSERT_EQUAL(0, m.item);
+    ewi_menu_button(&m, &s, EWI_BTN_UP);
+    TEST_ASSERT_EQUAL(11, s.breath_cc);
+    ewi_menu_button(&m, &s, EWI_BTN_DOWN);
+    ewi_menu_button(&m, &s, EWI_BTN_DOWN);
+    TEST_ASSERT_EQUAL(1, s.breath_cc);  // wraps: 2, 11, 7, 1
+    ewi_menu_button(&m, &s, EWI_BTN_MENU);
+    for (int i = 0; i < 20; i++) ewi_menu_button(&m, &s, EWI_BTN_UP);
+    TEST_ASSERT_EQUAL(15, s.channel);  // stops at channel 16
+    TEST_ASSERT_TRUE(ewi_settings_valid(&s));
+    for (int i = 2; i < EWI_MENU_ITEMS; i++) TEST_ASSERT_FALSE(ewi_menu_button(&m, &s, EWI_BTN_MENU));
+    TEST_ASSERT_TRUE(ewi_menu_button(&m, &s, EWI_BTN_MENU));  // past the last item: closes, save
+    TEST_ASSERT_EQUAL(-1, m.item);
+
+    ewi_menu_button(&m, &s, EWI_BTN_MENU);
+    TEST_ASSERT_FALSE(ewi_menu_tick(&m, 4990));
+    TEST_ASSERT_FALSE(ewi_menu_tick(&m, 10));  // timed out with nothing changed: no save
+    TEST_ASSERT_EQUAL(-1, m.item);
+
+    s.volume = 11;
+    TEST_ASSERT_FALSE(ewi_settings_valid(&s));
+}
+
+static void test_screen(void)
+{
+    char name[8];
+    ewi_note_name(61, name);
+    TEST_ASSERT_EQUAL_STRING("C#4", name);
+    ewi_note_name(58, name);
+    TEST_ASSERT_EQUAL_STRING("Bb3", name);
+
+    ewi_fb fb;
+    ewi_fb_clear(&fb);
+    ewi_fb_text(&fb, 0, 0, "I", 1);
+    TEST_ASSERT_EQUAL_HEX8(0x7F, fb.px[0][2]);  // the I's stem
+    TEST_ASSERT_EQUAL_HEX8(0x41, fb.px[0][1]);
+    ewi_fb_text(&fb, 10, 4, "I", 1);  // straddles two pages
+    TEST_ASSERT_EQUAL_HEX8(0xF0, fb.px[0][12]);
+    TEST_ASSERT_EQUAL_HEX8(0x07, fb.px[1][12]);
+
+    ewi_settings s;
+    ewi_settings_default(&s);
+    ewi_menu m = {.item = -1};
+    ewi_ui_draw(&fb, &m, &s, &(ewi_ui_status){.note = 62, .breath = 1.0f});
+    TEST_ASSERT_EQUAL_HEX8(0x3F, fb.px[7][60] & 0x3F);  // full breath bar: rows 56-61
+    ewi_ui_draw(&fb, &m, &s, &(ewi_ui_status){.note = -1, .breath = 0.0f});
+    TEST_ASSERT_EQUAL_HEX8(0x00, fb.px[7][60] & 0x3F);
+}
+
 void app_main(void)
 {
     UNITY_BEGIN();
@@ -220,5 +279,7 @@ void app_main(void)
     RUN_TEST(test_synth_silent_without_note);
     RUN_TEST(test_synth_pitch_and_breath);
     RUN_TEST(test_blemidi_packet);
+    RUN_TEST(test_menu);
+    RUN_TEST(test_screen);
     printf(UNITY_END() ? "EWI TESTS FAILED\n" : "EWI TESTS PASSED\n");
 }

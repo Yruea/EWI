@@ -5,7 +5,7 @@
 void ewi_synth_init(ewi_synth *s, float fs)
 {
     *s = (ewi_synth){.saw_mix = 0.7f, .cutoff_min_hz = 300.0f, .cutoff_max_hz = 6000.0f, .resonance = 0.3f,
-                     .glide_ms = 15.0f, .bend_semitones = 1.0f, .gain = 0.8f, .fs = fs, .freq = 440.0f,
+                     .glide_ms = 15.0f, .bend_semitones = 1.0f, .gain = 0.8f, .breath_cc = 2, .fs = fs, .freq = 440.0f,
                      .target_freq = 440.0f, .note = -1};
     s->level_coef = 1.0f - expf(-1.0f / (0.005f * fs));  // 5 ms: smooths 7-bit breath steps, no clicks
 }
@@ -25,7 +25,7 @@ void ewi_synth_midi(ewi_synth *s, uint8_t status, uint8_t d1, uint8_t d2)
         if (d1 == s->note) s->note = -1;  // legato sends the new note on before the old note off
         break;
     case 0xB0:
-        if (d1 == 2) s->breath = d2 / 127.0f;
+        if (d1 == s->breath_cc) s->breath = d2 / 127.0f;
         break;
     case 0xE0:
         s->bend = ((d1 | d2 << 7) - 8192) / 8192.0f;

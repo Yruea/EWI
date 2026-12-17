@@ -1,5 +1,5 @@
 // EWI firmware: 1 kHz control loop. Keys and breath in, MIDI out over USB, TRS and BLE and to the onboard synth.
-// Not yet here: synth presets, OLED menu, battery and charger status.
+// Not yet here: synth presets, battery and charger status.
 #include <math.h>
 
 #include "esp_log.h"
@@ -7,13 +7,12 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "io.h"
+#include "nvs_flash.h"
 
 static const char *TAG = "ewi";
 
 #define LOOP_HZ        1000
-#define BREATH_FULL_PA 8000.0f  // top of the breath range (SPEC R1)
 #define BREATH_LP_HZ   80.0f    // passed the 50-100 Hz flat requirement in sim/breath_chain.py (SPEC R3)
-#define BITE_DEPTH     2.0f     // pitch-bend range per unit of bite travel
 
 static float mean(float (*read)(void), int n)
 {
@@ -57,31 +56,49 @@ static void control_task(void *arg)
     TickType_t wake = xTaskGetTickCount();
     for (;;) {
         vTaskDelayUntil(&wake, 1);
+        const ewi_settings set = settings;  // the menu may change it at any time: read it once per tick
+        if (set.channel != voice.channel) {  // end the note on the old channel, or it hangs there
+            if (voice.note >= 0) send(0x80 | voice.channel, voice.note, 0);
+            voice.note = -1;
+            voice.channel = set.channel;
+        }
+        voice.breath_cc = set.breath_cc;
+        audio_apply(&set);
+
         uint8_t raw[4];
         keys_read(raw);
         int fingered = ewi_fingering_note(ewi_keys_from_chain(raw));
-        if (fingered >= 0) note = fingered;
+        if (fingered >= 0) note = fingered + set.transpose;
 
         breath_read_pa(&pa);  // keeps the last good value on a stale or missed reading
-        float breath = ewi_lowpass_step(&lp, fmaxf(0.0f, (pa - breath_zero) / BREATH_FULL_PA));
+        float breath = ewi_lowpass_step(&lp, fmaxf(0.0f, (pa - breath_zero) / (set.breath_kpa * 1000.0f)));
         ewi_voice_update(&voice, breath, note, send);
 
-        int bend = ewi_bite_bend(bite_read(), bite_rest, BITE_DEPTH) >> 4 << 4;  // drop ADC noise bits
+        int bend = ewi_bite_bend(bite_read(), bite_rest, set.bite_depth) >> 4 << 4;  // drop ADC noise bits
         if (bend != last_bend) {
             send(0xE0 | voice.channel, bend & 0x7F, bend >> 7);
             last_bend = bend;
         }
         ble_midi_flush();
+        ui_status = (ewi_ui_status){.note = voice.note, .breath = breath, .usb = usb_connected(), .ble = ble_connected()};
     }
 }
 
 void app_main(void)
 {
+    esp_err_t err = nvs_flash_init();  // settings, and the BLE stack's PHY calibration
+    if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
+        ESP_ERROR_CHECK(nvs_flash_erase());
+        err = nvs_flash_init();
+    }
+    ESP_ERROR_CHECK(err);
+    settings_load();
     keys_init();
     breath_init();
     bite_init();
     midi_init();
     audio_init();
     ble_init();
+    ui_init();
     xTaskCreatePinnedToCore(control_task, "control", 4096, NULL, configMAX_PRIORITIES - 2, NULL, 1);
 }

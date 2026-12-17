@@ -36,18 +36,41 @@ The EWI advertises as **Echelis EWI** with the standard BLE-MIDI service, so mac
 
 BLE latency is best effort (SPEC R7): up to one connection interval plus the 7.5 ms batching. Measure it on hardware (SPEC V4).
 
-Not done yet: synth presets, the OLED menu, settings storage, and battery and charger status.
+## OLED and menu
+
+The home screen shows USB and BLE when a host is connected, the MIDI channel, the note playing in large type, and a breath bar.
+
+| Button | Home screen | Menu |
+|---|---|---|
+| MENU | Opens the menu | Next setting; after the last one, closes |
+| UP / DOWN | Nothing | Changes the setting. Hold to repeat |
+
+The menu closes after 5 s without a press. Changed settings are saved to flash (NVS) when it closes, and loaded at power-on.
+
+| Setting | Range | Default |
+|---|---|---|
+| Breath CC | CC2, CC11, CC7, CC1 | CC2 |
+| MIDI channel | 1-16 | 1 |
+| Transpose | -12 to +12 semitones | 0 |
+| Breath range (pressure for full breath) | 4-12 kPa | 8 kPa |
+| Vibrato (bite) depth | Off, 1-4 | 2 |
+| Synth volume | 0-10 | 8 |
+
+Changing the channel ends the sounding note on the old channel, so it can't hang. The OLED redraws 10 times a second from a low-priority task on core 0. A frame takes about 25 ms on its own I2C bus, so it never delays a breath read.
+
+Not done yet: synth presets, aftertouch as a breath output (SPEC R9), 14-bit breath, and battery and charger status.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `components/ewi_core/` | Board-independent logic: chain decoding, fingering, breath filter, note on/off, bite bend, synth. No ESP-IDF calls |
+| `components/ewi_core/` | Board-independent logic: chain decoding, fingering, breath filter, note on/off, bite bend, synth, menu and screens. No ESP-IDF calls |
 | `main/pins.h` | GPIOs, from the main board schematic |
 | `main/sensors.c` | Key chain (SPI2), breath (I2C0), bite (ADC1) |
 | `main/midi.c` | USB-MIDI (TinyUSB) and TRS MIDI out |
 | `main/audio.c` | Synth to the PCM5102A over I2S |
 | `main/ble.c` | BLE-MIDI peripheral (NimBLE) |
+| `main/ui.c` | OLED, buttons, settings in NVS |
 | `main/main.c` | Startup and the control loop |
 | `test/` | Unity tests for `ewi_core` |
 

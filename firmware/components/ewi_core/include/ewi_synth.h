@@ -14,6 +14,7 @@ typedef struct {
     float glide_ms;                     // pitch glide between legato notes
     float bend_semitones;               // pitch-bend range (bite vibrato)
     float gain;
+    uint8_t breath_cc;                  // the CC that carries breath, 2 by default
     // state
     float fs, phase, freq, target_freq, bend;
     float breath, level, level_coef, glide_coef;
@@ -22,7 +23,7 @@ typedef struct {
 } ewi_synth;
 
 void ewi_synth_init(ewi_synth *s, float sample_rate);
-// Note on, note off, the breath CC (CC2) and pitch bend; other messages are ignored.
+// Note on, note off, the breath CC and pitch bend; other messages are ignored.
 void ewi_synth_midi(ewi_synth *s, uint8_t status, uint8_t d1, uint8_t d2);
 // Renders n mono samples in -1..1.
 void ewi_synth_render(ewi_synth *s, float *out, int n);
