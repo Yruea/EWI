@@ -444,6 +444,148 @@ def _piping_parts(c, loop, dia, ap, name, parts, NEW):
     return b
 
 
+# Mouthpiece: a crook that bends back toward the player like an alto neck, then an alto-style piece on the
+# bent axis. The bend is in the YZ plane toward -Z (the player). The inside of the bend is the flat table
+# (where an alto's reed would sit); the outside is the domed beak, the teeth side, which carries the bite
+# bladder. Crook: l1 straight, an arc of radius r through theta degrees, then l3 straight. Its sections are
+# (s, half-width, top, bottom, bottom n). The tip is built straight at y = stage, then moved onto the bent axis.
+MOUTH = dict(theta=18.0, l1=4.0, r=50.0, l3=4.0, stage=1000.0,
+             crook=((0.0, 13.0, 12.0, 12.0, 2.0), (1.0, 11.5, 11.5, 11.5, 2.0)),  # s as a fraction of the crook
+             tip=((-1.0, 11.5, 11.5, 11.5, 2.0), (14.0, 12.0, 12.0, 11.0, 2.5), (30.0, 11.6, 10.5, 8.0, 4.0),
+                  (46.0, 10.2, 7.5, 5.2, 6.0), (58.0, 8.6, 3.6, 2.6, 8.0)))
+
+
+def mouth_frame():
+    """Crook geometry: point, axis and teeth-side direction at arc length s, and the crook's length."""
+    m = MOUTH
+    th = math.radians(m["theta"])
+    y0 = P["sections"][-1][0]
+    arc = m["r"] * th
+    length = m["l1"] + arc + m["l3"]
+
+    def at(s):
+        if s <= m["l1"]:
+            return (0.0, y0 + s, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)
+        if s <= m["l1"] + arc:
+            f = (s - m["l1"]) / m["r"]
+            return ((0.0, y0 + m["l1"] + m["r"] * math.sin(f), -m["r"] + m["r"] * math.cos(f)),
+                    (0.0, math.cos(f), -math.sin(f)), (0.0, math.sin(f), math.cos(f)))
+        (_, py, pz), d, e = at(m["l1"] + arc)
+        k = s - m["l1"] - arc
+        return (0.0, py + k * d[1], pz + k * d[2]), d, e
+
+    return at, length
+
+
+def _mouth_section(c, plane, centre, d_v, w, ht, hb, nb, n=36):
+    """Closed alto-style section on plane: round sides, a domed top (+d_v) and a flatter bottom (n = nb)."""
+    sk = c.sketches.add(plane)
+    sk.isLightBulbOn = False
+    col = adsk.core.ObjectCollection.create()
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        ca, sa = math.cos(a), math.sin(a)
+        x = w * math.copysign(abs(ca) ** (2 / 2.5), ca)
+        v = ht * abs(sa) ** (2 / 2.5) if sa >= 0 else -hb * abs(sa) ** (2 / nb)
+        col.add(sk.modelToSketchSpace(pt(centre[0] + x, centre[1] + v * d_v[1], centre[2] + v * d_v[2])))
+    sk.sketchCurves.sketchFittedSplines.add(col).isClosed = True
+    return sk.profiles.item(0)
+
+
+def _spine_path(c, x, y_start, extra):
+    """Path along the crook's axis, shifted to x: from y_start straight up to the bend, round it, and on
+    `extra` mm past the crook's end. Returns (path, sketch)."""
+    at, length = mouth_frame()
+    m = MOUTH
+    if x:
+        pin = c.constructionPlanes.createInput()
+        pin.setByOffset(c.yZConstructionPlane, val(x))
+        plane = c.constructionPlanes.add(pin)
+        plane.isLightBulbOn = False
+    else:
+        plane = c.yZConstructionPlane
+    sk = c.sketches.add(plane)
+    sk.isLightBulbOn = False
+    sp = lambda p: sk.modelToSketchSpace(pt(x, p[1], p[2]))
+    arc = m["r"] * math.radians(m["theta"])
+    p1, p2 = at(m["l1"])[0], at(m["l1"] + arc)[0]
+    (pe, d, _) = at(length)
+    end = (x, pe[1] + extra * d[1], pe[2] + extra * d[2])
+    lines, arcs = sk.sketchCurves.sketchLines, sk.sketchCurves.sketchArcs
+    l1 = lines.addByTwoPoints(sp((x, y_start, 0.0)), sp(p1))
+    a = arcs.addByThreePoints(l1.endSketchPoint, sp(at(m["l1"] + arc / 2)[0]), sp(p2))
+    lines.addByTwoPoints(a.endSketchPoint, sp(end))
+    return c.features.createPath(l1, True), sk
+
+
+def _pipe_cut(c, path, dia, target):
+    pi = c.features.pipeFeatures.createInput(path, adsk.fusion.FeatureOperations.CutFeatureOperation)
+    pi.sectionSize = val(dia)
+    pi.participantBodies = [target]
+    return c.features.pipeFeatures.add(pi)
+
+
+def build_crook(mp, target):
+    """Loft the crook through sections spaced along the bent axis and join it to target."""
+    at, length = mouth_frame()
+    (f0, w0, t0, b0, n0), (f1, w1, t1, b1, n1) = MOUTH["crook"]
+    path, _ = _spine_path(mp, 0.0, P["sections"][-1][0] - 1.0, 1.0)  # 1 mm past each end
+    li = mp.features.loftFeatures.createInput(adsk.fusion.FeatureOperations.JoinFeatureOperation)
+    li.participantBodies = [target]
+    for i in range(9):  # no centreline (Fusion rejects it here); 9 sections keep the bend smooth
+        f = i / 8
+        c, d, e = at(f * length)
+        pin = mp.constructionPlanes.createInput()
+        pin.setByDistanceOnPath(path, adsk.core.ValueInput.createByReal((1.0 + f * length) / (length + 2.0)))
+        plane = mp.constructionPlanes.add(pin)
+        plane.isLightBulbOn = False
+        k = lambda a, b: a + (b - a) * f
+        li.loftSections.add(_mouth_section(mp, plane, c, e, k(w0, w1), k(t0, t1), k(b0, b1), k(n0, n1)))
+    return mp.features.loftFeatures.add(li)
+
+
+def tip_height(s):
+    """Top (teeth-side) height of the tip's section at s, by linear interpolation."""
+    t = MOUTH["tip"]
+    for (s0, _, h0, _, _), (s1, _, h1, _, _) in zip(t, t[1:]):
+        if s0 <= s <= s1:
+            return h0 + (h1 - h0) * (s - s0) / (s1 - s0)
+    return t[-1][2]
+
+
+def build_tip(mp):
+    """Alto-style tip, straight along +Y from y = stage (its axis at x = z = 0, teeth side +Z). Returns the body."""
+    S = MOUTH["stage"]
+    li = mp.features.loftFeatures.createInput(adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+    for s, w, ht, hb, nb in MOUTH["tip"]:
+        pin = mp.constructionPlanes.createInput()
+        pin.setByOffset(mp.xZConstructionPlane, val(S + s))
+        plane = mp.constructionPlanes.add(pin)
+        plane.isLightBulbOn = False
+        li.loftSections.add(_mouth_section(mp, plane, (0.0, S + s, 0.0), (0.0, 0.0, 1.0), w, ht, hb, nb))
+    tip = mp.features.loftFeatures.add(li).bodies.item(0)
+    try:
+        fi = mp.features.filletFeatures.createInput()
+        end = max(tip.faces, key=lambda f: f.centroid.y)
+        fi.addConstantRadiusEdgeSet(adsk.core.ObjectCollection.createWithArray(list(end.edges)), val(1.0), True)
+        mp.features.filletFeatures.add(fi)
+    except RuntimeError:
+        pass  # shortcut: square tip edge; tune the radius if it shows in renders
+    return mp.bRepBodies.item(mp.bRepBodies.count - 1)
+
+
+def place_tip(mp, bodies):
+    """Move bodies built at the staging axis onto the crook's end, so the tip carries on along the bend."""
+    at, length = mouth_frame()
+    (px, py, pz), d, e = at(length)
+    S = MOUTH["stage"]
+    m = adsk.core.Matrix3D.create()
+    m.setWithCoordinateSystem(pt(px, py - S * d[1], pz - S * d[2]), vec(1, 0, 0), vec(*d), vec(*e))
+    mi = mp.features.moveFeatures.createInput2(adsk.core.ObjectCollection.createWithArray(bodies))
+    mi.defineAsFreeMove(m)
+    mp.features.moveFeatures.add(mi)
+
+
 def _sensor(tc, spec, name, ap_body, ap_port):
     """Sensor outline on the neck board's top face (z 0.8) and its side port. Returns (port x, port z, tip y)."""
     NEW = adsk.fusion.FeatureOperations.NewBodyFeatureOperation
@@ -482,7 +624,7 @@ def add_tubing(design):
     # mouthpiece: bore from the tip into a plenum at the base, two barbs below it
     mpb = mp.bRepBodies.itemByName("Mouthpiece")
     base = top - 12.0
-    ycyl(mp, 0, 0, base + 3.5, top + 60, 1.25, CUT, mpb)
+    _pipe_cut(mp, _spine_path(mp, 0.0, base + 3.5, 2.0)[0], 2.5, mpb)  # bore up the crook; the tip has its own
     ycyl(mp, 0, 0, base + 1.0, base + 3.5, 3.5, CUT, mpb)  # plenum over a 1 mm floor that carries the barbs
     for z in (2.2, -2.2):
         ycyl(mp, 0, z, base - 5.0, base + 0.2, 1.0, JOIN, mpb)
@@ -581,35 +723,35 @@ def add_bite_line(design):
     tc = occ["Tubing"].component
     mpb = mp.bRepBodies.itemByName("Mouthpiece")
 
-    # pad pocket: flat floor 1.5 mm under the crown of the teeth side, open upward
-    y0, y1 = top + BITE["y"][0], top + BITE["y"][1]
-    t = (BITE["y"][0] + BITE["y"][1]) / 2 / 58.0  # mouthpiece loft runs 58 mm, rz 12 -> 4.5
-    crown = 12.0 + (4.5 - 12.0) * t
+    # tip, built straight at the staging axis: breath bore, bladder pocket and the channel to the bladder
+    S = MOUTH["stage"]
+    tip = build_tip(mp)
+    _ycyl(mp, 0, 0, S - 2.0, S + 70.0, 1.25, CUT, tip)
+    y0, y1 = S + BITE["y"][0], S + BITE["y"][1]
+    ym = (y0 + y1) / 2
+    crown = tip_height(ym - S)
     floor = crown - BITE["depth"]
-    hw = BITE["half_w"]
-    bx, ym = BITE["barb_x"], (y0 + y1) / 2
-    _box(mp, -hw, hw, y0, y1, floor, crown + 5.0, CUT, mpb)
-    _bite_bladder(mp, mpb, floor, crown, y0, y1, bx * 0.5, ym, AP("Pearl ivory"))  # translucent silicone look, like the tubing
-
-    # channel: up the mouthpiece beside the breath bore, then across to the bladder's outlet
-    _ycyl(mp, bx, 0, base - 5.0, base + 0.2, BITE["barb_r"], JOIN, mpb)  # third barb
-    _ycyl(mp, bx, 0, base - 5.5, ym + 0.5, 0.5, CUT, mpb)
-    sk = mp.sketches.add(mp.xYConstructionPlane)
-    sk.isLightBulbOn = False
-    sk.sketchCurves.sketchCircles.addByCenterRadius(sk.modelToSketchSpace(pt(bx * 0.5, ym)), mm(0.5))
-    ei = mp.features.extrudeFeatures.createInput(sk.profiles.item(0), CUT)
-    ei.startExtent = adsk.fusion.OffsetStartDefinition.create(val(-0.5))
-    ei.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(floor + 1.0)), adsk.fusion.ExtentDirections.PositiveExtentDirection)
-    ei.participantBodies = [mpb]
-    mp.features.extrudeFeatures.add(ei)
+    hw, bx = BITE["half_w"], BITE["barb_x"]
+    _box(mp, -hw, hw, y0, y1, floor, crown + 5.0, CUT, tip)
+    bladder = _bite_bladder(mp, tip, floor, crown, y0, y1, bx * 0.5, ym, AP("Pearl ivory"))  # translucent silicone look
+    _ycyl(mp, bx, 0, S - 2.0, ym + 0.5, 0.5, CUT, tip)  # channel beside the breath bore
+    _zcyl(mp, bx * 0.5, ym, -0.5, floor + 0.5, 0.5, CUT, tip)  # riser to the bladder's outlet
     sk = mp.sketches.add(mp.yZConstructionPlane)  # short cross bore joining the two
     sk.isLightBulbOn = False
     sk.sketchCurves.sketchCircles.addByCenterRadius(sk.modelToSketchSpace(pt(0, ym, 0)), mm(0.5))
     ei = mp.features.extrudeFeatures.createInput(sk.profiles.item(0), CUT)
     ei.startExtent = adsk.fusion.OffsetStartDefinition.create(val(bx * 0.5 - 0.5))
     ei.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(bx * 0.5 + 1.0)), adsk.fusion.ExtentDirections.PositiveExtentDirection)
-    ei.participantBodies = [mpb]
+    ei.participantBodies = [tip]
     mp.features.extrudeFeatures.add(ei)
+    place_tip(mp, [tip, bladder])
+    ci = mp.features.combineFeatures.createInput(mpb, adsk.core.ObjectCollection.createWithArray([tip]))
+    ci.operation = JOIN
+    mp.features.combineFeatures.add(ci)
+
+    # third barb at the base, and the channel up the crook to meet the tip's
+    _ycyl(mp, bx, 0, base - 5.0, base + 0.2, BITE["barb_r"], JOIN, mpb)
+    _pipe_cut(mp, _spine_path(mp, bx, base - 5.5, 2.0)[0], 1.0, mpb)
 
     bite_tube(design)
 
@@ -1226,14 +1368,7 @@ def run(_context: str):
     spig = mp.features.extrudeFeatures.createInput(ssk.profiles.item(0), NEW)
     spig.setDistanceExtent(False, val(12))  # straight spigot inside the socket
     spigot = mp.features.extrudeFeatures.add(spig).bodies.item(0)
-    mloft = mp.features.loftFeatures.createInput(JOIN)  # collar over the socket lip, then the flattened tip
-    mloft.participantBodies = [spigot]
-    for y, rx, rz in ((top, 13.0, 12.0), (top + 20, 12.0, 9.5), (top + 40, 10.5, 7.0), (top + 58, 9.0, 4.5)):
-        sk = mp.sketches.add(offset_plane(mp, mp.xZConstructionPlane, y))
-        sk.sketchCurves.sketchEllipses.add(sk.modelToSketchSpace(pt(0, y, 0)), sk.modelToSketchSpace(pt(rx, y, 0)),
-                                           sk.modelToSketchSpace(pt(0, y, rz)))
-        mloft.loftSections.add(sk.profiles.item(0))
-    mp.features.loftFeatures.add(mloft)
+    build_crook(mp, spigot)  # bends back toward the player; add_bite_line adds the alto-style tip
     spigot.name, spigot.appearance = "Mouthpiece", AP["Key espresso"]
 
     # --- boards from KiCad STEP (STEP frame: x 0..W, y -H..0, parts on +Z) -----------------------------

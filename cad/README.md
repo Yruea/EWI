@@ -32,8 +32,12 @@ The styling is our own, with no maker's details or marks.
   ports exit through the shoulder behind it.
 - **Back.** The OLED window and three menu buttons sit under the right thumb. Above them are the right
   thumb hook on two brass screws, the strap ring and a rubber rest for the left thumb.
-- **Mouthpiece.** Espresso, with a straight spigot into the socket. A brass ferrule sits at the neck.
-- **Size.** 663 mm overall with the mouthpiece (SPEC M1: 630-700 mm).
+- **Mouthpiece.** Espresso, shaped like an alto saxophone piece on a bent neck. A straight spigot sits in the
+  socket under a brass ferrule. Above it, a crook bends 18° back toward the player (50 mm radius). The tip then
+  carries on along the bent axis: a flat table on the player side, where an alto's reed would sit, and a domed
+  beak on the teeth side. The breath bore and the bite channel follow the bend. `MOUTH` in `ewi_body.py`
+  sets the bend and the sections.
+- **Size.** 684 mm overall with the mouthpiece (SPEC M1: 630-700 mm).
 - **Print sections.** The body is split into the bell (110 mm), the bottom (130 mm), the middle (135 mm)
   and the top (230 mm). Each section is 250 mm or less (SPEC M5). The deck plate and shell split at the
   same joints.
@@ -102,9 +106,9 @@ Sensor positions come from `hardware/gen_pcb.py` `KEYS` and are still approximat
   - **Making it.** Cast it in a two-part mould with a pin core for the cavity, or buy a stock silicone
     bulb of the same size and trim it to the pocket.
 
-| Mouthpiece bite pad | Bite bladder from below | Tubing at the neck | Tubing inside the body |
-|---|---|---|---|
-| ![bite](../media/ewi-mouthpiece-bite.png) | ![bladder](../media/ewi-bite-bladder.png) | ![neck](../media/ewi-tubing-neck.png) | ![inside](../media/ewi-tubing-inside.png) |
+| Mouthpiece from the side | Mouthpiece bite pad | Bite bladder from below | Tubing at the neck | Tubing inside the body |
+|---|---|---|---|---|
+| ![side](../media/ewi-mouthpiece-side.png) | ![bite](../media/ewi-mouthpiece-bite.png) | ![bladder](../media/ewi-bite-bladder.png) | ![neck](../media/ewi-tubing-neck.png) | ![inside](../media/ewi-tubing-inside.png) |
 
 - **Checks.** Fusion's interference check finds no clash between any board or the battery and the shell,
   deck, keys, mouthpiece or tubing. The tubes clear every board, guide and rib; they touch only the barbs
