@@ -1,0 +1,145 @@
+// Unit tests for components/ewi_core. Run on an emulated ESP32-S3: firmware/README.md.
+#include <stdio.h>
+#include <string.h>
+
+#include "ewi_core.h"
+#include "unity.h"
+
+#define K(k) EWI_KEY(k)
+static const uint32_t LH = K(K_B) | K(K_A) | K(K_G), RH = K(K_F) | K(K_E) | K(K_D);
+
+void setUp(void) {}
+void tearDown(void) {}
+
+static void test_chain_decoding(void)
+{
+    TEST_ASSERT_EQUAL_HEX32(0, ewi_keys_from_chain((uint8_t[]){0xFF, 0xFF, 0xFF, 0xFF}));
+    TEST_ASSERT_EQUAL_HEX32(0, ewi_keys_from_chain((uint8_t[]){0xFF, 0x0F, 0xFF, 0x03}));  // unused D4-D7 tied low
+    TEST_ASSERT_EQUAL_HEX32(K(K_OCTAVE), ewi_keys_from_chain((uint8_t[]){0xFE, 0xFF, 0xFF, 0xFF}));
+    TEST_ASSERT_EQUAL_HEX32(K(K_LOW_BB), ewi_keys_from_chain((uint8_t[]){0xFF, 0xF7, 0xFF, 0xFF}));
+    TEST_ASSERT_EQUAL_HEX32(K(K_HIGH_E), ewi_keys_from_chain((uint8_t[]){0xFF, 0xFF, 0xFE, 0xFF}));
+    TEST_ASSERT_EQUAL_HEX32(K(K_LOW_C), ewi_keys_from_chain((uint8_t[]){0xFF, 0xFF, 0xFF, 0xFD}));
+}
+
+static void test_fingering(void)
+{
+    const struct { uint32_t keys; int note; } cases[] = {
+        {0, 73},                                   // C# open
+        {K(K_A), 72},                              // C
+        {K(K_B) | K(K_SIDE_C), 72},                // side C
+        {K(K_B), 71},                              // B
+        {K(K_B) | K(K_BIS), 70},                   // bis Bb
+        {K(K_B) | K(K_F), 70},                     // 1+1 Bb
+        {K(K_B) | K(K_SIDE_BB), 70},               // side Bb
+        {K(K_B) | K(K_A), 69},                     // A
+        {LH | K(K_GS), 68},                        // G#
+        {LH, 67},                                  // G
+        {LH | K(K_E), 66},                         // fork F#
+        {LH | K(K_ALT_FS), 66},                    // alternate F#
+        {LH | K(K_F), 65},                         // F
+        {LH | K(K_F) | K(K_E), 64},                // E
+        {LH | RH | K(K_LOW_EB), 63},               // Eb
+        {LH | RH, 62},                             // D
+        {LH | RH | K(K_LOW_CS), 61},               // C#
+        {LH | RH | K(K_LOW_C), 60},                // C
+        {LH | RH | K(K_LOW_B), 59},                // B
+        {LH | RH | K(K_LOW_BB), 58},               // Bb: lowest note
+        {LH | RH | K(K_OCTAVE), 74},               // octave D
+        {K(K_OCTAVE), 85},                         // octave C#
+        {K(K_OCTAVE) | K(K_PALM_D), 86},           // palm D
+        {K(K_OCTAVE) | K(K_PALM_D) | K(K_PALM_EB), 87},
+        {K(K_OCTAVE) | K(K_PALM_D) | K(K_PALM_EB) | K(K_HIGH_E), 88},
+        {K(K_OCTAVE) | K(K_PALM_D) | K(K_PALM_EB) | K(K_HIGH_E) | K(K_PALM_F), 89},
+        {K(K_OCTAVE) | K(K_PALM_D) | K(K_PALM_EB) | K(K_HIGH_E) | K(K_PALM_F) | K(K_HIGH_FS), 90},  // highest
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        char msg[32];
+        snprintf(msg, sizeof msg, "case %u", (unsigned)i);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(cases[i].note, ewi_fingering_note(cases[i].keys), msg);
+    }
+}
+
+static void test_lowpass_time_constant(void)
+{
+    ewi_lowpass f;
+    ewi_lowpass_init(&f, 80.0f, 2000.0f);
+    float y = 0;
+    for (int i = 0; i < 4; i++) y = ewi_lowpass_step(&f, 1.0f);  // tau = 1 / (2 pi 80 Hz) = 2 ms = 4 samples
+    TEST_ASSERT_FLOAT_WITHIN(0.03f, 0.632f, y);
+}
+
+static void test_ms4525_scale(void)
+{
+    TEST_ASSERT_FLOAT_WITHIN(0.5f, 0.0f, ewi_ms4525_pa(1638));
+    TEST_ASSERT_FLOAT_WITHIN(1.0f, 6894.76f, ewi_ms4525_pa(14745));
+    TEST_ASSERT_FLOAT_WITHIN(0.5f, 0.0f, ewi_ms4525_pa(0xC000 | 1638));  // status bits ignored
+}
+
+static uint8_t sent[32][3];
+static int n_sent;
+static void record(uint8_t s, uint8_t a, uint8_t b) { sent[n_sent][0] = s; sent[n_sent][1] = a; sent[n_sent][2] = b; n_sent++; }
+static int notes_sent(uint8_t type)
+{
+    int n = 0;
+    for (int i = 0; i < n_sent; i++) n += (sent[i][0] & 0xF0) == type;
+    return n;
+}
+
+static void test_voice(void)
+{
+    ewi_voice v;
+    ewi_voice_init(&v);
+    n_sent = 0;
+    for (int i = 0; i < 10; i++) ewi_voice_update(&v, 0.01f, 62, record);  // below threshold: breath CC only
+    TEST_ASSERT_EQUAL(0, notes_sent(0x90));
+    TEST_ASSERT_EQUAL_HEX8(0xB0, sent[0][0]);
+    TEST_ASSERT_EQUAL(2, sent[0][1]);
+
+    ewi_voice_update(&v, 0.5f, 62, record);  // note on, velocity from breath
+    TEST_ASSERT_EQUAL(1, notes_sent(0x90));
+    TEST_ASSERT_EQUAL(62, v.note);
+
+    n_sent = 0;
+    ewi_voice_update(&v, 0.03f, 62, record);  // between off and on: hysteresis holds the note
+    TEST_ASSERT_EQUAL(0, notes_sent(0x80));
+
+    n_sent = 0;
+    ewi_voice_update(&v, 0.5f, 65, record);  // fingering not settled yet
+    ewi_voice_update(&v, 0.5f, 64, record);  // a passing fingering
+    TEST_ASSERT_EQUAL(62, v.note);
+    for (int i = 0; i < 3; i++) ewi_voice_update(&v, 0.5f, 64, record);
+    TEST_ASSERT_EQUAL(64, v.note);
+    TEST_ASSERT_EQUAL(1, notes_sent(0x90));  // 65 never sounded
+    int on = -1, off = -1;
+    for (int i = 0; i < n_sent; i++) {
+        if ((sent[i][0] & 0xF0) == 0x90) on = i;
+        if ((sent[i][0] & 0xF0) == 0x80) off = i;
+    }
+    TEST_ASSERT_TRUE(on < off);  // legato: new note on first
+    TEST_ASSERT_EQUAL(62, sent[off][1]);
+
+    n_sent = 0;
+    ewi_voice_update(&v, 0.0f, 64, record);
+    TEST_ASSERT_EQUAL(1, notes_sent(0x80));
+    TEST_ASSERT_EQUAL(-1, v.note);
+}
+
+static void test_bite_bend(void)
+{
+    TEST_ASSERT_EQUAL_UINT16(8192, ewi_bite_bend(0.4f, 0.4f, 1.0f));
+    TEST_ASSERT_TRUE(ewi_bite_bend(0.5f, 0.4f, 1.0f) > 8192);
+    TEST_ASSERT_EQUAL_UINT16(0, ewi_bite_bend(0.0f, 1.0f, 2.0f));
+    TEST_ASSERT_EQUAL_UINT16(16383, ewi_bite_bend(1.0f, 0.0f, 2.0f));
+}
+
+void app_main(void)
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_chain_decoding);
+    RUN_TEST(test_fingering);
+    RUN_TEST(test_lowpass_time_constant);
+    RUN_TEST(test_ms4525_scale);
+    RUN_TEST(test_voice);
+    RUN_TEST(test_bite_bend);
+    printf(UNITY_END() ? "EWI TESTS FAILED\n" : "EWI TESTS PASSED\n");
+}
