@@ -22,3 +22,9 @@ void midi_send(uint8_t status, uint8_t d1, uint8_t d2);
 void audio_init(void);
 // Plays one channel message on the onboard synth.
 void audio_midi(uint8_t status, uint8_t d1, uint8_t d2);
+
+void ble_init(void);
+// Queues one channel message for BLE-MIDI; nothing happens until a central subscribes.
+void ble_midi_send(uint8_t status, uint8_t d1, uint8_t d2);
+// Call every control tick: sends the queued messages once per BLE connection interval.
+void ble_midi_flush(void);

@@ -9,7 +9,7 @@ A 1 kHz control task on core 1 does this every tick:
 1. Powers the key sensor rail and waits 100 µs. Then it latches all 22 hall switches into the 74HC165 chain, reads it over SPI and powers the rail off.
 2. Reads the MS4525DO breath sensor over I2C and filters it with an 80 Hz one-pole low-pass. That filter passed the breath-chain simulation (`sim/out/results.md`).
 3. Turns the key mask into a sax fingering. The note map is in `components/ewi_core/ewi_core.c`. It covers low Bb (58) to high F# (90), with the octave key adding 12.
-4. Sends note on and off, breath as CC2 and bite as pitch bend (vibrato). Everything goes out over USB-MIDI and the TRS jack (UART1, 31250 baud), and to the onboard synth.
+4. Sends note on and off, breath as CC2 and bite as pitch bend (vibrato). Everything goes out over USB-MIDI, the TRS jack (UART1, 31250 baud) and BLE-MIDI, and to the onboard synth.
 
 Note on and off use hysteresis: a note starts at 5 % breath and stops below 2 % (SPEC R8). A new fingering must hold for 3 ms before the note changes. That way, notes the fingers pass through on the way between two fingerings never sound. Note changes are legato: the new note on goes out before the old note off.
 
@@ -26,7 +26,17 @@ One analog-style voice (`components/ewi_core/ewi_synth.c`) plays the same MIDI m
 
 An audio task on core 0 renders 1 ms blocks at 48 kHz into I2S, and three DMA buffers add at most 3 ms on the way to the DAC. The DAC mute and the headphone-amp enable pins stay low until I2S is running, so power-up doesn't pop.
 
-Not done yet: synth presets, BLE-MIDI, the OLED menu, settings storage, and battery and charger status.
+## BLE-MIDI
+
+The EWI advertises as **Echelis EWI** with the standard BLE-MIDI service, so macOS, iOS and Android MIDI apps find it. Windows support for BLE-MIDI is weak (SPEC I2).
+
+- Messages collect into one packet, each with its millisecond timestamp. A notification goes out at most every 7.5 ms, the shortest BLE connection interval, so the breath CC stream can't flood the link.
+- On connect, the EWI asks for a 7.5-15 ms connection interval and offers a 247-byte MTU, so one packet holds about 60 messages.
+- Incoming BLE MIDI is ignored. No pairing is required yet.
+
+BLE latency is best effort (SPEC R7): up to one connection interval plus the 7.5 ms batching. Measure it on hardware (SPEC V4).
+
+Not done yet: synth presets, the OLED menu, settings storage, and battery and charger status.
 
 ## Layout
 
@@ -37,6 +47,7 @@ Not done yet: synth presets, BLE-MIDI, the OLED menu, settings storage, and batt
 | `main/sensors.c` | Key chain (SPI2), breath (I2C0), bite (ADC1) |
 | `main/midi.c` | USB-MIDI (TinyUSB) and TRS MIDI out |
 | `main/audio.c` | Synth to the PCM5102A over I2S |
+| `main/ble.c` | BLE-MIDI peripheral (NimBLE) |
 | `main/main.c` | Startup and the control loop |
 | `test/` | Unity tests for `ewi_core` |
 

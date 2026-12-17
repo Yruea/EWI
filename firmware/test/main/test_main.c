@@ -189,6 +189,25 @@ static void test_synth_pitch_and_breath(void)
     TEST_ASSERT_EQUAL_FLOAT(0.0f, play(&s, NULL));
 }
 
+static void test_blemidi_packet(void)
+{
+    ewi_blemidi p;
+    ewi_blemidi_reset(&p, 20);  // default ATT MTU 23
+    TEST_ASSERT_TRUE(ewi_blemidi_add(&p, 0x1234, 0x90, 62, 100));
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(((uint8_t[]){0xA4, 0xB4, 0x90, 62, 100}), p.buf, 5);  // 0x1234: high 0x24, low 0x34
+    TEST_ASSERT_TRUE(ewi_blemidi_add(&p, 0x1235, 0xB0, 2, 64));
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(((uint8_t[]){0xB5, 0xB0, 2, 64}), p.buf + 5, 4);  // no second header
+    TEST_ASSERT_TRUE(ewi_blemidi_add(&p, 0x1235, 0xB0, 2, 65));
+    TEST_ASSERT_TRUE(ewi_blemidi_add(&p, 0x1235, 0xB0, 2, 66));
+    TEST_ASSERT_EQUAL(17, p.len);
+    TEST_ASSERT_FALSE(ewi_blemidi_add(&p, 0x1235, 0xB0, 2, 67));  // 21 bytes would not fit in 20
+    TEST_ASSERT_EQUAL(17, p.len);
+    ewi_blemidi_reset(&p, 20);
+    TEST_ASSERT_TRUE(ewi_blemidi_add(&p, 0x1FFF, 0xE0, 0x7F, 0x7F));
+    TEST_ASSERT_EQUAL_HEX8(0xBF, p.buf[0]);
+    TEST_ASSERT_EQUAL_HEX8(0xFF, p.buf[1]);
+}
+
 void app_main(void)
 {
     UNITY_BEGIN();
@@ -200,5 +219,6 @@ void app_main(void)
     RUN_TEST(test_bite_bend);
     RUN_TEST(test_synth_silent_without_note);
     RUN_TEST(test_synth_pitch_and_breath);
+    RUN_TEST(test_blemidi_packet);
     printf(UNITY_END() ? "EWI TESTS FAILED\n" : "EWI TESTS PASSED\n");
 }

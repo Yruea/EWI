@@ -1,5 +1,5 @@
-// EWI firmware: 1 kHz control loop. Keys and breath in, MIDI out over USB and TRS and to the onboard synth.
-// Not yet here: synth presets, BLE-MIDI, OLED menu, battery and charger status.
+// EWI firmware: 1 kHz control loop. Keys and breath in, MIDI out over USB, TRS and BLE and to the onboard synth.
+// Not yet here: synth presets, OLED menu, battery and charger status.
 #include <math.h>
 
 #include "esp_log.h"
@@ -36,6 +36,7 @@ static float breath_raw(void)
 static void send(uint8_t status, uint8_t d1, uint8_t d2)
 {
     midi_send(status, d1, d2);
+    ble_midi_send(status, d1, d2);
     audio_midi(status, d1, d2);
 }
 
@@ -70,6 +71,7 @@ static void control_task(void *arg)
             send(0xE0 | voice.channel, bend & 0x7F, bend >> 7);
             last_bend = bend;
         }
+        ble_midi_flush();
     }
 }
 
@@ -80,5 +82,6 @@ void app_main(void)
     bite_init();
     midi_init();
     audio_init();
+    ble_init();
     xTaskCreatePinnedToCore(control_task, "control", 4096, NULL, configMAX_PRIORITIES - 2, NULL, 1);
 }

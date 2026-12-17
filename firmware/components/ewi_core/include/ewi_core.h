@@ -50,3 +50,15 @@ void ewi_voice_update(ewi_voice *v, float breath, int fingered, ewi_midi_send se
 // Bite to vibrato (SPEC I6): pitch bend from the bite pressure's deviation from its resting
 // value, both 0-1. Returns a 14-bit pitch-bend value, 8192 = centre.
 uint16_t ewi_bite_bend(float bite, float rest, float depth);
+
+// BLE-MIDI packet (MIDI Association BLE-MIDI spec): a header byte carrying the top 6 bits of a
+// 13-bit millisecond timestamp, then each message as a timestamp byte (low 7 bits) and the
+// full message. Messages collect in one packet until the next notification sends it.
+typedef struct {
+    uint8_t buf[244];
+    int len, max;  // max: the payload the link allows, ATT MTU - 3
+} ewi_blemidi;
+
+void ewi_blemidi_reset(ewi_blemidi *p, int max);
+// false when the message does not fit; send the packet, reset, and add it again
+bool ewi_blemidi_add(ewi_blemidi *p, uint16_t ms, uint8_t status, uint8_t d1, uint8_t d2);

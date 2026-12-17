@@ -116,3 +116,21 @@ uint16_t ewi_bite_bend(float bite, float rest, float depth)
     float b = 8192.0f + (bite - rest) * depth * 8192.0f;
     return b < 0.0f ? 0 : b > 16383.0f ? 16383 : (uint16_t)(b + 0.5f);
 }
+
+void ewi_blemidi_reset(ewi_blemidi *p, int max)
+{
+    p->len = 0;
+    p->max = max < (int)sizeof p->buf ? max : (int)sizeof p->buf;
+}
+
+bool ewi_blemidi_add(ewi_blemidi *p, uint16_t ms, uint8_t status, uint8_t d1, uint8_t d2)
+{
+    const int need = p->len ? 4 : 5;  // the first message also needs the header byte
+    if (p->len + need > p->max) return false;
+    if (!p->len) p->buf[p->len++] = 0x80 | (ms >> 7 & 0x3F);
+    p->buf[p->len++] = 0x80 | (ms & 0x7F);
+    p->buf[p->len++] = status;
+    p->buf[p->len++] = d1 & 0x7F;
+    p->buf[p->len++] = d2 & 0x7F;
+    return true;
+}
