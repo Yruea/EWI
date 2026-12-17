@@ -9,6 +9,12 @@ A breath-controlled MIDI instrument that plays like a saxophone but makes its so
 
 ---
 
+## Project history
+
+- **September 2024** · started the first version as a 10th grader: early breath-pressure tests and firmware, no documentation yet.
+- **2024–2026** · tuned it by ear the way I practice music: play, listen, change one variable, play again. The version that came out of that is what I later demoed at Austin Straight Music.
+- **December 2026** · began documenting the rebuild here: the requirements spec, the breath-chain simulation, and the current design work. The commit history measures the documentation, not the project.
+
 ## Why I built it
 
 I play alto saxophone. Most electronic wind instruments feel like switches: a note is on or off. I wanted one that responds to air the way a saxophone does: more breath, louder; less breath, softer; no delay you can feel.
