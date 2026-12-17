@@ -109,7 +109,7 @@ Main board only, for bring-up ([`docs/bringup.md`](../docs/bringup.md)). Bare pa
 | TP5-TP9 | VBUS, SYS, BAT, +3V3, GND | 1.5 mm | Row between the regulators and the charger, y = 50 mm |
 | TP10, TP11 | A3V3, GND | 1.5 mm | Right of the DAC |
 
-Reference labels are placed from their measured text box: KiCad's box for 0.8 mm text is about 1.56 mm tall, and offsetting by half the glyph height put every label spot onto small parts' own silkscreen. With that fixed, 4 labels on the main board stay on F.Fab (R12, D1, SW2, U5) instead of 12. The other boards keep their rev 0.1 labels until they are next generated.
+Reference labels are placed from their measured text box: KiCad's box for 0.8 mm text is about 1.56 mm tall, and offsetting by half the glyph height put every label spot onto small parts' own silkscreen. With that fixed, 4 labels on the main board stay on F.Fab (R12, D1, SW2, U5) instead of 12. The neck and key boards were relabelled the same way, copper untouched: every label is now on silk (5 were on F.Fab before).
 
 The native USB port is USB-MIDI in the firmware, so TP1/TP2 are the only way to read the boot log and crash dumps. Placing TP10/TP11 at the left edge pushed an HP_L via 0.27 mm from the board edge on every route; on the right they route clean.
 

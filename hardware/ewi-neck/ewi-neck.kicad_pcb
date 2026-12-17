@@ -94,7 +94,7 @@
 		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C2"
-			(at -2.075 2 90)
+			(at 0 -1.606251 0)
 			(layer "F.SilkS")
 			(uuid "e1f3b354-a994-4cad-be77-942e5f8b50e7")
 			(effects
@@ -241,7 +241,7 @@
 		(descr "NXP case 1369-01 (98ASA99303D) SOP-8 side port, 2.54 mm pitch (MP3V5004GP, MPXV5004GP)")
 		(tags "SOP pressure sensor MPXV5004")
 		(property "Reference" "U2"
-			(at 0 13.495 0)
+			(at 0 13.77625 0)
 			(layer "F.SilkS")
 			(uuid "fc782d22-f6a4-4cff-9367-9408205f5a79")
 			(effects
@@ -435,7 +435,7 @@
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C3"
-			(at -1.505001 2 90)
+			(at 0 1.33625 0)
 			(layer "F.SilkS")
 			(uuid "371ad35d-0969-4e4a-9109-4e3ab7ab6676")
 			(effects
@@ -582,8 +582,8 @@
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C4"
-			(at 0 0 0)
-			(layer "F.Fab")
+			(at 1.78625 0 90)
+			(layer "F.SilkS")
 			(uuid "73297f71-c2c9-42c2-a17b-964b89754626")
 			(effects
 				(font
@@ -729,7 +729,7 @@
 		(descr "JST SH series connector, SM05B-SRSS-TB (http://www.jst-mfg.com/product/pdf/eng/eSH.pdf)")
 		(tags "connector JST SH horizontal")
 		(property "Reference" "J1"
-			(at 0 -3.875 0)
+			(at -5.27625 0 90)
 			(layer "F.SilkS")
 			(uuid "094d4fdb-45ba-4685-8237-5fb2a7faf5c2")
 			(effects
@@ -1152,7 +1152,7 @@
 		(descr "Capacitor SMD 0402 (1005 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf)")
 		(tags "capacitor")
 		(property "Reference" "C1"
-			(at 1.505 -1.6 90)
+			(at 0 -1.336251 0)
 			(layer "F.SilkS")
 			(uuid "c6f05129-ce36-48d0-9503-d4037cfff746")
 			(effects
@@ -1299,7 +1299,7 @@
 		(descr "TE MS4525DO single side port, J-lead (pin style S), 8 pins 2.54 mm, port 7.5 mm at +Y")
 		(tags "MS4525DO pressure sensor")
 		(property "Reference" "U1"
-			(at 7.595001 5.750001 90)
+			(at 0 -6.07625 0)
 			(layer "F.SilkS")
 			(uuid "a8424a47-b330-467c-bd5b-07f0195ed950")
 			(effects
