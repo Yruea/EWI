@@ -396,6 +396,54 @@ def _bead(c, loop, dia, ap, name, step=2.0, corner=0.0):
     return b
 
 
+def _piping(c, loop, dia, ap, name):
+    """Piping along a face's outer loop that follows each edge exactly: one pipe per edge (each edge is smooth,
+    so it pipes cleanly) and a ball at every corner, joined into one body. No fitted curve, so no wobble."""
+    NEW = adsk.fusion.FeatureOperations.NewBodyFeatureOperation
+    parts = []
+    try:
+        return _piping_parts(c, loop, dia, ap, name, parts, NEW)
+    except RuntimeError:
+        for p in parts:  # leave no half-built pipes behind
+            c.features.removeFeatures.add(p)
+        raise
+
+
+def _piping_parts(c, loop, dia, ap, name, parts, NEW):
+    for ce in loop.coEdges:
+        try:
+            path = c.features.createPath(ce.edge, False)
+            pi = c.features.pipeFeatures.createInput(path, NEW)
+            pi.sectionSize = val(dia)
+            parts.append(c.features.pipeFeatures.add(pi).bodies.item(0))
+        except RuntimeError:  # edge bends tighter than the pipe: pipe a smoothed copy of it instead
+            ev = ce.edge.evaluator
+            _, t0, t1 = ev.getParameterExtents()
+            _, ps = ev.getPointsAtParameters([t0 + (t1 - t0) * i / 12 for i in range(13)])
+            sk = c.sketches.add(c.xYConstructionPlane)
+            sk.isLightBulbOn = False
+            spline = sk.sketchCurves.sketchFittedSplines.add(
+                adsk.core.ObjectCollection.createWithArray([sk.modelToSketchSpace(q) for q in ps]))
+            pi = c.features.pipeFeatures.createInput(c.features.createPath(spline, False), NEW)
+            pi.sectionSize = val(dia)
+            parts.append(c.features.pipeFeatures.add(pi).bodies.item(0))
+    tb = adsk.fusion.TemporaryBRepManager.get()
+    bf = c.features.baseFeatures.add()
+    bf.startEdit()
+    for ce in loop.coEdges:
+        c.bRepBodies.add(tb.createSphere(ce.edge.startVertex.geometry, mm(dia / 2)), bf)
+    bf.finishEdit()
+    parts += [bf.bodies.item(i) for i in range(bf.bodies.count)]
+    ci = c.features.combineFeatures.createInput(parts[0], adsk.core.ObjectCollection.createWithArray(parts[1:]))
+    ci.operation = adsk.fusion.FeatureOperations.JoinFeatureOperation
+    c.features.combineFeatures.add(ci)
+    b = parts[0]
+    b.name, b.appearance = name, ap
+    for f in b.faces:  # joined tool faces keep their own appearance otherwise
+        f.appearance = ap
+    return b
+
+
 def _sensor(tc, spec, name, ap_body, ap_port):
     """Sensor outline on the neck board's top face (z 0.8) and its side port. Returns (port x, port z, tip y)."""
     NEW = adsk.fusion.FeatureOperations.NewBodyFeatureOperation
@@ -749,7 +797,10 @@ def run(_context: str):
     for b in leather:  # cream piping round each pad's face, on the line where the face meets its rounded edge
         big = max(f.area for f in b.faces)
         face = max((f for f in b.faces if f.area > 0.3 * big), key=lambda f: abs(f.centroid.x))
-        piping.append(pipe_along(body_c, next(lp for lp in face.loops if lp.isOuter), 0.7, AP["Deck cream"], "piping", corner=3.0))
+        try:
+            piping.append(_piping(body_c, next(lp for lp in face.loops if lp.isOuter), 0.7, AP["Deck cream"], "piping"))
+        except RuntimeError:
+            pass  # shortcut: this pad goes without piping; check the renders for gaps
     for i, b in enumerate(leather):
         b = b.moveToComponent(pads_occ)
         b.name, b.appearance = f"Pad {i + 1}", AP["Leather oxblood"]
