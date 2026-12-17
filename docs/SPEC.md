@@ -60,7 +60,7 @@ Legend: **D** = decided by Shane. **T** = target from research, change if measur
 | ID | Requirement | Value | Status |
 |---|---|---|---|
 | M1 | Overall length | 630-700 mm | T |
-| M2 | Width across crook and bell | 103-133 mm | T |
+| M2 | Width | Straight body (Aerophone-like), so no crook-to-bell span: body 56-66 mm, 84 mm across the side wings where the hands wrap round, bell mouth 90 mm (the widest point). Model: 90 x 90 mm overall | D (2026-12-17; was 103-133 mm across crook and bell, written for a curved sax body) |
 | M3 | Mass with battery | under about 1.1 kg | T |
 | M4 | Key layout | 22 keys, alto-sax positions | Positions **must be measured** on a real alto |
 | M5 | Body sections | 2-3 parts, each under about 250 mm (MJF tolerance) | T |

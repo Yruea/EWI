@@ -81,7 +81,7 @@ Design points worth knowing:
 | Measure | Model | Spec | Note |
 |---|---|---|---|
 | Overall length | 684 mm | M1: 630-700 mm | pass |
-| Width | 90 mm (bell mouth); body 56-84 mm with wings | M2: 103-133 mm | **below**. M2 was written for a curved sax body; the body is now straight like an Aerophone, so M2 needs rewriting rather than the body widening |
+| Width | body 56-66 mm, 84 mm across the wings, 90 mm at the bell mouth | M2 (rewritten 2026-12-17 for the straight body) | pass |
 | Mass | about 0.55 kg with printed keys, 0.75 kg with brass keys (estimate) | M3: under 1.1 kg | estimate from modelled volumes; weigh the first print |
 | Print sections | bell 110, bottom 130, middle 135 mm, top | M5: each under 250 mm | pass |
 | Keys | 22, pivoting, magnet per key | M4, M11 | positions **approximate** |
