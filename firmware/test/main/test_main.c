@@ -172,6 +172,46 @@ static void test_aftertouch_breath(void)
     TEST_ASSERT_EQUAL(2, set.breath_cc);
 }
 
+static void test_breath_14bit(void)
+{
+    ewi_voice v;
+    ewi_voice_init(&v);
+    v.hires = true;
+    v.breath_cc = 11;
+    n_sent = 0;
+    ewi_voice_update(&v, 0.5f, 62, record);  // 8192 = MSB 64, LSB 0
+    TEST_ASSERT_EQUAL(2, notes_sent(0xB0));
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(((uint8_t[]){0xB0, 11, 64}), sent[0], 3);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(((uint8_t[]){0xB0, 43, 0}), sent[1], 3);
+
+    const float count = 1.0f / 16383.0f;
+    n_sent = 0;
+    for (int i = 0; i < 5; i++) ewi_voice_update(&v, 0.5f + 2 * count, 62, record);
+    TEST_ASSERT_EQUAL(0, notes_sent(0xB0));  // 2 counts: inside the deadband
+
+    n_sent = 0;
+    ewi_voice_update(&v, 0.5f + 10 * count, 62, record);
+    TEST_ASSERT_EQUAL(1, notes_sent(0xB0));  // MSB unchanged: LSB only
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(((uint8_t[]){0xB0, 43, 10}), sent[0], 3);
+
+    n_sent = 0;
+    ewi_voice_update(&v, 0.6f, 62, record);
+    ewi_voice_update(&v, 0.6f, 62, record);
+    TEST_ASSERT_EQUAL(0, notes_sent(0xB0));  // within 3 ms of the last pair
+    ewi_voice_update(&v, 0.6f, 62, record);
+    TEST_ASSERT_EQUAL(2, notes_sent(0xB0));
+
+    n_sent = 0;
+    ewi_voice_update(&v, 0.0f, 62, record);  // rest goes out at once, gap or not
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(((uint8_t[]){0xB0, 11, 0}), sent[0], 3);
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(((uint8_t[]){0xB0, 43, 0}), sent[1], 3);
+
+    v.breath_cc = EWI_BREATH_AT;  // aftertouch has no 14-bit form
+    n_sent = 0;
+    ewi_voice_update(&v, 0.5f, 62, record);
+    TEST_ASSERT_EQUAL_HEX8(0xD0, sent[0][0]);
+}
+
 static void test_bite_bend(void)
 {
     TEST_ASSERT_EQUAL_UINT16(8192, ewi_bite_bend(0.4f, 0.4f, 1.0f));
@@ -297,10 +337,13 @@ static void test_menu(void)
     ewi_menu_button(&m, &s, EWI_BTN_DOWN);
     TEST_ASSERT_EQUAL(EWI_BREATH_AT, s.breath_cc);  // wraps: 2, 11, 7, 1, aftertouch
     ewi_menu_button(&m, &s, EWI_BTN_MENU);
+    ewi_menu_button(&m, &s, EWI_BTN_UP);
+    TEST_ASSERT_EQUAL(1, s.breath_14bit);
+    ewi_menu_button(&m, &s, EWI_BTN_MENU);
     for (int i = 0; i < 20; i++) ewi_menu_button(&m, &s, EWI_BTN_UP);
     TEST_ASSERT_EQUAL(15, s.channel);  // stops at channel 16
     TEST_ASSERT_TRUE(ewi_settings_valid(&s));
-    for (int i = 3; i < EWI_MENU_ITEMS; i++) TEST_ASSERT_FALSE(ewi_menu_button(&m, &s, EWI_BTN_MENU));
+    for (int i = 4; i < EWI_MENU_ITEMS; i++) TEST_ASSERT_FALSE(ewi_menu_button(&m, &s, EWI_BTN_MENU));
     TEST_ASSERT_TRUE(ewi_menu_button(&m, &s, EWI_BTN_MENU));  // past the last item: closes, save
     TEST_ASSERT_EQUAL(-1, m.item);
 
@@ -378,6 +421,7 @@ void app_main(void)
     RUN_TEST(test_ms4525_scale);
     RUN_TEST(test_voice);
     RUN_TEST(test_aftertouch_breath);
+    RUN_TEST(test_breath_14bit);
     RUN_TEST(test_bite_bend);
     RUN_TEST(test_synth_silent_without_note);
     RUN_TEST(test_synth_pitch_and_breath);

@@ -65,6 +65,7 @@ static void control_task(void *arg)
             voice.channel = set.channel;
         }
         voice.breath_cc = set.breath_cc;
+        voice.hires = set.breath_14bit;
         audio_apply(&set);
 
         uint8_t raw[4];

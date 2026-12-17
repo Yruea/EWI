@@ -1,6 +1,7 @@
 #include "ewi_core.h"
 
 #include <math.h>
+#include <stdlib.h>
 
 uint32_t ewi_keys_from_chain(const uint8_t raw[4])
 {
@@ -69,7 +70,7 @@ float ewi_ms4525_pa(uint16_t counts)
 void ewi_voice_init(ewi_voice *v)
 {
     *v = (ewi_voice){.on = 0.05f, .off = 0.02f, .channel = 0, .breath_cc = 2, .settle_ticks = 3,
-                     .note = -1, .pending = -1, .pending_ticks = 0, .last_cc = -1};
+                     .note = -1, .pending = -1, .pending_ticks = 0, .last_cc = -1, .last_14 = -1};
 }
 
 static uint8_t to7(float x)
@@ -90,11 +91,26 @@ void ewi_voice_update(ewi_voice *v, float breath, int fingered, ewi_midi_send se
     }
     const bool settled = v->pending_ticks >= v->settle_ticks;
 
-    int cc = to7(breath);
-    if (cc != v->last_cc) {
+    if (v->hires && v->breath_cc != EWI_BREATH_AT) {
+        const int x = breath <= 0.0f ? 0 : breath >= 1.0f ? 16383 : (int)(breath * 16383.0f + 0.5f);
+        if (v->hires_wait > 0) v->hires_wait--;
+        // TRS MIDI carries about 1000 3-byte messages a second. A 4-count deadband and a 3 ms gap
+        // keep the MSB/LSB pairs well under that and still far above the 100 Hz breath bandwidth.
+        // Rest and full breath always go out, so the receiver never stops just short of either.
+        const bool end = (x == 0 || x == 16383) && x != v->last_14;
+        if (end || ((v->last_14 < 0 || abs(x - v->last_14) >= 4) && !v->hires_wait)) {
+            if (v->last_14 < 0 || x >> 7 != v->last_14 >> 7) send(0xB0 | ch, v->breath_cc, (uint8_t)(x >> 7));
+            send(0xB0 | ch, v->breath_cc + 32, (uint8_t)(x & 0x7F));  // LSB after MSB, as receivers expect
+            v->last_14 = x;
+            v->hires_wait = 3;
+        }
+        v->last_cc = -1;  // a switch back to 7-bit sends the current value at once
+    } else if (to7(breath) != v->last_cc) {
+        const int cc = to7(breath);
         if (v->breath_cc == EWI_BREATH_AT) send(0xD0 | ch, (uint8_t)cc, 0);
         else send(0xB0 | ch, v->breath_cc, (uint8_t)cc);
         v->last_cc = cc;
+        v->last_14 = -1;
     }
 
     if (v->note < 0) {

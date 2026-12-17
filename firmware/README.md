@@ -64,6 +64,7 @@ The menu closes after 5 s without a press. Changed settings are saved to flash (
 |---|---|---|
 | Sound | Lead, Brass, Reed, Mellow, Bass, Squelch | Lead |
 | Breath out | CC2, CC11, CC7, CC1, or channel aftertouch | CC2 |
+| 14-bit breath | Off, On (not for aftertouch) | Off |
 | MIDI channel | 1-16 | 1 |
 | Transpose | -12 to +12 semitones | 0 |
 | Breath range (pressure for full breath) | 4-12 kPa | 8 kPa |
@@ -88,7 +89,7 @@ The pins can't tell "charge done" from "unplugged", so there is no FULL indicato
 
 Breath out set to aftertouch sends channel pressure (2-byte 0xDn messages) instead of a CC. All outputs (USB, TRS, BLE) size each message by its status byte, and the onboard synth follows whichever breath message is chosen.
 
-Not done yet: 14-bit breath (SPEC R9).
+**14-bit breath** (SPEC R9, opt-in) sends the breath CC as an MSB/LSB pair: the MSB on the chosen CC and the LSB on that CC + 32 (CC2 and CC34, for example). The LSB always follows the MSB, and only the LSB goes out when the MSB hasn't changed. TRS MIDI carries only about 1,000 3-byte messages a second. So 14-bit updates go out only for changes of 4 counts or more, at least 3 ms apart, which is still far above the 100 Hz breath bandwidth. Rest and full breath always go out at once. The onboard synth reads the MSB only.
 
 ## Layout
 

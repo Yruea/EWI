@@ -46,6 +46,8 @@ typedef struct {
     int note;             // sounding note, or -1
     int pending, pending_ticks;
     int last_cc;
+    bool hires;           // 14-bit breath: MSB on breath_cc, LSB on breath_cc + 32 (SPEC R9); not for aftertouch
+    int last_14, hires_wait;
 } ewi_voice;
 
 void ewi_voice_init(ewi_voice *v);
