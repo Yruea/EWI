@@ -21,8 +21,8 @@ from gen_pcb import CLI, HERE, netlist
 CACHE = HERE / ".tools" / "easyeda"  # EasyEDA footprints of the LCSC parts, fetched once
 
 # (value, footprint) -> LCSC part, looked up in the JLCPCB parts library on 2026-12-16 (basic parts
-# first, then the in-stock part named in the schematic). Not in the library, so no number: BQ25185,
-# TPA6132A2, MS4525DO, MP3V5004GP. Those lines need JLCPCB global sourcing or hand soldering.
+# first, then the in-stock part named in the schematic). No number: TPA6132A2 (listed, 0 stock) and
+# MS4525DO (not listed). Those lines need JLCPCB global sourcing or hand soldering.
 LCSC = {
     # resistors, 0402 1% thick film unless noted
     ("10", "R_0402_1005Metric"): "C25077",            # basic
@@ -50,6 +50,8 @@ LCSC = {
     ("TPS7A2033PDBV", "SOT-23-5"): "C2862740",
     ("USBLC6-2SC6", "SOT-23-6"): "C7519",             # ST
     ("PCM5102A", "TSSOP-20_4.4x6.5mm_P0.65mm"): "C107671",
+    ("BQ25185", "TI_WSON-10_2x2mm_P0.4mm_DLH0010A"): "C19725033",  # BQ25185DLHR, listed by 2026-12-16 (rev 0.2 review)
+    ("MP3V5004GP", "NXP_SOP-8_Case1369_SidePort"): "C3253855",     # stocked, about $21 each
     ("ESP32-S3-MINI-1-N8", "ESP32-S2-MINI-1"): "C2913206",
     ("DRV5033FAQDBZR", "SOT-23"): "C2869057",         # key hall switches
     ("74HC165PW", "TSSOP-16_4.4x5mm_P0.65mm"): "C80696",  # Nexperia 74HC165PW,118
