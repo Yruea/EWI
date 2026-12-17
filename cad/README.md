@@ -14,9 +14,9 @@ The form takes two ideas from existing instruments:
 
 The styling is our own, with no maker's details or marks.
 
-| Front | Back | Main keys | Side and pinky keys | Leather | Name |
-|---|---|---|---|---|---|
-| ![front](../media/ewi-body-front.png) | ![back](../media/ewi-body-back.png) | ![keys](../media/ewi-body-keys.png) | ![pinky](../media/ewi-body-pinky.png) | ![leather](../media/ewi-body-leather.png) | ![name](../media/ewi-body-name.png) |
+| Front | Back | Main keys | Side and pinky keys | Leather | Name | Bead and piping |
+|---|---|---|---|---|---|---|
+| ![front](../media/ewi-body-front.png) | ![back](../media/ewi-body-back.png) | ![keys](../media/ewi-body-keys.png) | ![pinky](../media/ewi-body-pinky.png) | ![leather](../media/ewi-body-leather.png) | ![name](../media/ewi-body-name.png) | ![trim](../media/ewi-body-trim.png) |
 
 ## Body
 
@@ -24,8 +24,10 @@ The styling is our own, with no maker's details or marks.
   right hand down to a 26 mm mouthpiece socket. Side wings flare out where the hands wrap round.
 - **Key deck.** A cream plate that stands 2.5 mm proud of the shell. It is up to 32 mm wide and runs
   from the shoulder to the neck. "ECHELIS" and "NIGHTINGALE" are engraved 0.5 mm deep along its foot, with brass walls.
+  A 1.4 mm brass bead runs round the top edge of each deck section. It stops 1 mm short of every key post,
+  carrier and stop foot that sits on the edge, so pressed keys still clear it.
 - **Leather pads.** Quilted oxblood leather pads, 2 mm thick, sit on both wings between y = 100 and
-  330 mm. Cross grooves split them into 20 pads.
+  330 mm. Cross grooves split them into 20 pads, each edged with 0.7 mm cream piping.
 - **Bell.** Polished brass with a rolled bead at the mouth. It is offset 9 mm toward the front, so the
   ports exit through the shoulder behind it.
 - **Back.** The OLED window and three menu buttons sit under the right thumb. Above them are the right
@@ -113,7 +115,5 @@ Sensor positions come from `hardware/gen_pcb.py` `KEYS` and are still approximat
 
 - Fit a real MS4525DO to confirm its port height, which was scaled off the drawing.
 - Cast a test bladder and tune its wall and hardness against the bite sensor's range.
-- The brass bead round the deck and the cream piping round the leather pads. The pipe along those edges
-  fails in Fusion on most edges, so the script skips those (one pad has its piping).
 - Magnet strength against the hall sensor's range (SPEC M13).
 - Key positions once the key boards are final (SPEC M4).

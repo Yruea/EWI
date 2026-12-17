@@ -359,6 +359,43 @@ def _tube(tc, points, name, ap, spec=None):
     return b
 
 
+def _bead(c, loop, dia, ap, name, step=2.0, corner=0.0):
+    """Round bead along a face's outer loop: one smooth closed spline fitted through points sampled along the
+    loop, then piped. Piping the raw edges fails where the many small edges meet at kinks. For a loop with
+    sharp corners, pass corner (mm): samples that close to each edge's ends are left out, so the spline rounds
+    the corner instead of looping on itself."""
+    pts = []
+    for ce in loop.coEdges:
+        ev = ce.edge.evaluator
+        _, t0, t1 = ev.getParameterExtents()
+        _, length = ev.getLengthAtParameter(t0, t1)
+        n = max(2, int(length * 10 / step))
+        # walk each edge the way the loop runs; the end point is the next edge's start
+        a0, a1 = (t1, t0) if ce.isOpposedToEdge else (t0, t1)
+        k = min(math.ceil(corner * n / (length * 10)), n // 2)  # samples to skip at each end
+        ts = [a0 + (a1 - a0) * i / n for i in range(k, n - k + 1 if k else n)]
+        _, ps = ev.getPointsAtParameters(ts)
+        pts += list(ps)
+    keep = [pts[0]]
+    for q in pts[1:]:
+        if q.distanceTo(keep[-1]) * 10 >= step * 0.5:
+            keep.append(q)
+    if keep[-1].distanceTo(keep[0]) * 10 < step * 0.5:
+        keep.pop()
+    sk = c.sketches.add(c.xYConstructionPlane)
+    sk.isLightBulbOn = False
+    col = adsk.core.ObjectCollection.create()
+    for q in keep:
+        col.add(sk.modelToSketchSpace(q))
+    spline = sk.sketchCurves.sketchFittedSplines.add(col)
+    spline.isClosed = True
+    pi = c.features.pipeFeatures.createInput(c.features.createPath(spline, False), adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
+    pi.sectionSize = val(dia)
+    b = c.features.pipeFeatures.add(pi).bodies.item(0)
+    b.name, b.appearance = name, ap
+    return b
+
+
 def _sensor(tc, spec, name, ap_body, ap_port):
     """Sensor outline on the neck board's top face (z 0.8) and its side port. Returns (port x, port z, tip y)."""
     NEW = adsk.fusion.FeatureOperations.NewBodyFeatureOperation
@@ -412,6 +449,42 @@ def add_tubing(design):
     shell = body.bRepBodies.itemByName("Bottom shell")
     ycyl(body, dx, dz, -1.0, P["wall"] + 1.0, TUBE["od"] / 2 + 0.2, CUT, shell)
     return tc
+
+
+def notch_deck_beads(design, gap=1.0):
+    """Gap the brass deck bead wherever keywork sits on the deck edge, like trim stopped short of each post.
+
+    Each part that touches a bead gets a box cut through the bead, its footprint plus `gap` mm all round and
+    the bead's full height, so keys that press down onto the edge still clear it.
+    """
+    tc = [o for o in design.rootComponent.occurrences if o.component.name == "Keywork and trim"][0].component
+    beads = [b for b in tc.bRepBodies if "deck bead" in b.name]
+    parts = [x for x in tc.bRepBodies if "bead" not in x.name]
+    NEW = adsk.fusion.FeatureOperations.NewBodyFeatureOperation
+    jobs = []  # (bead, [footprint boxes]) worked out before anything is cut
+    for bead in beads:
+        bz, boxes = bead.boundingBox, []
+        for part in parts:
+            if bead.boundingBox.intersects(part.boundingBox) and _overlaps(design, bead, part):
+                pb = part.boundingBox
+                boxes.append((pb.minPoint.x * 10 - gap, pb.maxPoint.x * 10 + gap, pb.minPoint.y * 10 - gap,
+                              pb.maxPoint.y * 10 + gap, bz.minPoint.z * 10 - 1.0, bz.maxPoint.z * 10 + 1.0))
+        jobs.append((bead, boxes))
+    for bead, boxes in jobs:
+        if not boxes:
+            continue
+        tools = [_box(tc, *bx, NEW).bodies.item(0) for bx in boxes]
+        ci = tc.features.combineFeatures.createInput(bead, adsk.core.ObjectCollection.createWithArray(tools))
+        ci.operation = adsk.fusion.FeatureOperations.CutFeatureOperation
+        ci.isKeepToolBodies = True
+        tc.features.combineFeatures.add(ci)
+        for t in tools:
+            tc.features.removeFeatures.add(t)
+
+
+def _overlaps(design, a, b):
+    """True if bodies a and b overlap."""
+    return design.analyzeInterference(design.createInterferenceInput(adsk.core.ObjectCollection.createWithArray([a, b]))).count > 0
 
 
 def breath_line(design):
@@ -609,16 +682,12 @@ def run(_context: str):
             except RuntimeError:
                 pass  # shortcut: sharp edge on this part; tune its radius if it shows in renders
 
-    def pipe_along(c, edges, dia, ap, name):
+    def pipe_along(c, loop, dia, ap, name, corner=0.0):
         """Round bead along a chain of edges (deck trim, piping). Cosmetic: skipped if the path is not one chain."""
         try:
-            pi = c.features.pipeFeatures.createInput(c.features.createPath(coll(edges), False), NEW)
-            pi.sectionSize = val(dia)
-            b = c.features.pipeFeatures.add(pi).bodies.item(0)
+            return _bead(c, loop, dia, ap, name, corner=corner)
         except RuntimeError:
-            return None  # shortcut: no bead on this edge loop; check the renders for gaps
-        b.name, b.appearance = name, ap
-        return b
+            return None  # shortcut: no bead on this loop; check the renders for gaps
 
     def body_at(c, x, y, z):
         """Body of component c containing the point, or None."""
@@ -680,7 +749,7 @@ def run(_context: str):
     for b in leather:  # cream piping round each pad's face, on the line where the face meets its rounded edge
         big = max(f.area for f in b.faces)
         face = max((f for f in b.faces if f.area > 0.3 * big), key=lambda f: abs(f.centroid.x))
-        piping.append(pipe_along(body_c, list(face.loops.item(0).edges), 0.7, AP["Deck cream"], "piping"))
+        piping.append(pipe_along(body_c, next(lp for lp in face.loops if lp.isOuter), 0.7, AP["Deck cream"], "piping"))
     for i, b in enumerate(leather):
         b = b.moveToComponent(pads_occ)
         b.name, b.appearance = f"Pad {i + 1}", AP["Leather oxblood"]
@@ -710,7 +779,7 @@ def run(_context: str):
     deck.name = "deck"
     big = max(f.area for f in deck.faces)
     top_face = max((f for f in deck.faces if f.area > 0.3 * big), key=lambda f: f.centroid.z)
-    bead = pipe_along(body_c, list(top_face.loops.item(0).edges), 1.4, AP["Brass"], "deck bead")
+    bead = pipe_along(body_c, next(lp for lp in top_face.loops if lp.isOuter), 1.4, AP["Brass"], "deck bead", corner=3.0)
     if bead:
         bead.moveToComponent(trim_occ)
 
@@ -1136,6 +1205,7 @@ def run(_context: str):
     bat = comp("Battery 1S 2000 mAh").component
     block(bat, -bw_ / 2, bw_ / 2, by0, by0 + blen, bz0, bz0 + bt, AP["Glass"], "103450 cell")
 
+    notch_deck_beads(design)
     add_tubing(design)
     add_bite_line(design)
 
