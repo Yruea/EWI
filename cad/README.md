@@ -70,13 +70,26 @@ Sensor positions come from `hardware/gen_pcb.py` `KEYS` and are still approximat
   exit through the shoulder, with PHONES, USB-C and MIDI engraved beside them.
 - **Battery.** The 1S cell sits in a cradle in front of the main board: side walls, end stops and ribs to
   the shell.
+- **Breath and drain tubing.** Silicone tube, 3.2 mm outside and 1.6 mm bore. The mouthpiece is bored from
+  the tip into a small plenum over a 1 mm floor, with two barbs under it.
+  - The front barb feeds the MS4525DO breath sensor on the neck board. The sensor and its two ports are a
+    placeholder sized from the datasheet outline; the second port vents into the body.
+  - The back barb drains condensate down the left side, between the main board's card guides and the
+    cradle ribs, and out through a hole in the shoulder. Water never runs toward the sensor or the boards.
+
+| Tubing at the neck | Tubing inside the body |
+|---|---|
+| ![neck](../media/ewi-tubing-neck.png) | ![inside](../media/ewi-tubing-inside.png) |
+
 - **Checks.** Fusion's interference check finds no clash between any board or the battery and the shell,
-  deck, keys or mouthpiece. It also finds no clash between the plunger keys and any lever. Lever-to-lever
+  deck, keys, mouthpiece or tubing. The tubes clear every board, guide and rib; they touch only the barbs
+  they slide onto. It also finds no clash between the plunger keys and any lever. Lever-to-lever
   clearance was checked only around the high F# key.
 
 ## Not done yet
 
-- The mouthpiece's sensor and drain tubes. The tubing route is a sketch only.
+- The bite line to the MP3V5004GP bite sensor, which needs a bite bladder in the mouthpiece.
+- Check the MS4525DO port positions against the real part before printing the mouthpiece.
 - The brass bead round the deck and the cream piping round the leather pads. The pipe along those edges
   fails in Fusion on most edges, so the script skips those (one pad has its piping).
 - Magnet strength against the hall sensor's range (SPEC M13).

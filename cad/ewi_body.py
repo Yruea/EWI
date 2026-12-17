@@ -253,6 +253,102 @@ def superellipse_pts(W, D, n, count=32):
         yield W / 2 * math.copysign(abs(c) ** (2 / n), c), D / 2 * math.copysign(abs(s) ** (2 / n), s)
 
 
+TUBE = dict(od=3.2, wall=0.8)  # silicone, 1.6 mm bore: slides over 2 mm barbs
+# MS4525DO on the neck board (KiCad U1 at x 13, y 12.745 on a 26 x 52 board, ports toward the mouthpiece).
+# shortcut: the sensor body and port spacing are placeholders sized from the datasheet outline, check against
+# the part before printing the mouthpiece.
+BREATH_SENSOR = dict(centre=(0.0, P["neck_board_top"] - 12.745), size=(10.0, 10.0, 4.5), port_x=(-2.0, 2.0), port_z=3.0)
+DRAIN_X, DRAIN_Z = -22.0, -6.8  # left side, between the main board's card guides (top z -8.5) and the cradle ribs (bottom z -5)
+
+
+def add_tubing(design):
+    """Breath line from the mouthpiece to the MS4525DO, and a drain line from the mouthpiece out of the shoulder.
+
+    The mouthpiece gets a bore into a small plenum at its base and two barbs: the front barb feeds the breath
+    sensor, the back barb drains condensate down the left side and out through a hole in the shoulder, so
+    water never runs toward the sensor or the boards. Works on a finished design, so it can be added to an
+    open one without rebuilding.
+    """
+    root = design.rootComponent
+    occ = {o.component.name: o for o in root.occurrences}
+    AP = design.appearances.itemByName
+    NEW = adsk.fusion.FeatureOperations.NewBodyFeatureOperation
+    JOIN = adsk.fusion.FeatureOperations.JoinFeatureOperation
+    CUT = adsk.fusion.FeatureOperations.CutFeatureOperation
+    top = P["sections"][-1][0]
+    mp = occ["Mouthpiece"].component
+    body = occ["Body"].component
+    tc = root.occurrences.addNewComponent(adsk.core.Matrix3D.create()).component
+    tc.name = "Tubing"
+
+    def ycyl(c, x, z, y0, y1, r, op, target=None):
+        """Cylinder along Y from y0 to y1."""
+        pin = c.constructionPlanes.createInput()
+        pin.setByOffset(c.xZConstructionPlane, val((y0 + y1) / 2))
+        pl = c.constructionPlanes.add(pin)
+        pl.isLightBulbOn = False
+        sk = c.sketches.add(pl)
+        sk.sketchCurves.sketchCircles.addByCenterRadius(sk.modelToSketchSpace(pt(x, (y0 + y1) / 2, z)), mm(r))
+        sk.isLightBulbOn = False
+        ei = c.features.extrudeFeatures.createInput(sk.profiles.item(0), op)
+        ei.setSymmetricExtent(val(abs(y1 - y0)), True)
+        if target:
+            ei.participantBodies = [target]
+        return c.features.extrudeFeatures.add(ei)
+
+    def tube(points, name):
+        sk = tc.sketches.add(tc.xYConstructionPlane)
+        sk.isLightBulbOn = False
+        col = adsk.core.ObjectCollection.create()
+        for p in points:
+            col.add(sk.modelToSketchSpace(pt(*p)))
+        path = tc.features.createPath(sk.sketchCurves.sketchFittedSplines.add(col), False)
+        pi = tc.features.pipeFeatures.createInput(path, NEW)
+        pi.sectionSize = val(TUBE["od"])
+        pi.sectionThickness = val(TUBE["wall"])  # hollow tube
+        b = tc.features.pipeFeatures.add(pi).bodies.item(0)
+        b.name, b.appearance = name, AP("Pearl ivory")  # translucent-white silicone look
+        return b
+
+    # mouthpiece: bore from the tip into a plenum at the base, two barbs below it
+    mpb = mp.bRepBodies.itemByName("Mouthpiece")
+    base = top - 12.0
+    ycyl(mp, 0, 0, base + 3.5, top + 60, 1.25, CUT, mpb)
+    ycyl(mp, 0, 0, base + 1.0, base + 3.5, 3.5, CUT, mpb)  # plenum over a 1 mm floor that carries the barbs
+    for z in (2.2, -2.2):
+        ycyl(mp, 0, z, base - 5.0, base + 0.2, 1.0, JOIN, mpb)
+        ycyl(mp, 0, z, base - 5.5, base + 1.5, 0.5, CUT, mpb)
+
+    # breath sensor placeholder with its two port barbs (the second port vents to the body)
+    (cx, cy), (sw, sl, sh) = BREATH_SENSOR["centre"], BREATH_SENSOR["size"]
+    pz = BREATH_SENSOR["port_z"]
+    sk = tc.sketches.add(tc.xYConstructionPlane)
+    sk.isLightBulbOn = False
+    sk.sketchCurves.sketchLines.addTwoPointRectangle(sk.modelToSketchSpace(pt(cx - sw / 2, cy - sl / 2)),
+                                                     sk.modelToSketchSpace(pt(cx + sw / 2, cy + sl / 2)))
+    ei = tc.features.extrudeFeatures.createInput(sk.profiles.item(0), NEW)
+    ei.startExtent = adsk.fusion.OffsetStartDefinition.create(val(0.8))
+    ei.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(sh)), adsk.fusion.ExtentDirections.PositiveExtentDirection)
+    sb = tc.features.extrudeFeatures.add(ei).bodies.item(0)
+    sb.name, sb.appearance = "MS4525DO (placeholder)", AP("Glass")
+    for px in BREATH_SENSOR["port_x"]:
+        b = ycyl(tc, px, pz, cy + sl / 2 - 0.5, cy + sl / 2 + 4.0, 1.0, NEW).bodies.item(0)
+        b.name, b.appearance = "MS4525DO port", AP("Nickel")
+    port_y = cy + sl / 2 + 2.0  # tube slides 2 mm onto the port barb
+
+    px = BREATH_SENSOR["port_x"][0]
+    tube([(0, base - 2.0, 2.2), (0, base - 9.0, 2.4), (px / 2, base - 18.0, pz), (px, port_y + 6.0, pz), (px, port_y, pz)],
+         "breath tube")
+    dx, dz = DRAIN_X, DRAIN_Z
+    tube([(0, base - 2.0, -2.2), (0, base - 9.0, -4.5), (0, base - 21.0, -8.0), (0, 440, -9.0), (0, 415, -9.0),
+          (-8, 398, -8.5), (-18, 380, -7.2), (dx, 360, dz), (dx, 250, dz), (dx, 120, dz), (dx, 20, dz), (dx, -0.6, dz)],
+         "drain tube")
+    # drain exit through the shoulder wall
+    shell = body.bRepBodies.itemByName("Bottom shell")
+    ycyl(body, dx, dz, -1.0, P["wall"] + 1.0, TUBE["od"] / 2 + 0.2, CUT, shell)
+    return tc
+
+
 def run(_context: str):
     keys = keys_from_gen_pcb()
     plan = board_plan(keys)  # fails before anything is created if a board does not fit
@@ -883,14 +979,9 @@ def run(_context: str):
     bat = comp("Battery 1S 2000 mAh").component
     block(bat, -bw_ / 2, bw_ / 2, by0, by0 + blen, bz0, bz0 + bt, AP["Glass"], "103450 cell")
 
-    # --- breath and drain routes (sketch only): socket to the neck board's sensor, drain down the back ---
-    sk = body_c.sketches.add(body_c.yZConstructionPlane)
-    sk.name = "tubing: breath to MS4525DO, drain to the shoulder"
-    tl = sk.sketchCurves.sketchLines
-    tl.addByTwoPoints(sk.modelToSketchSpace(pt(0, top - 10, 0)), sk.modelToSketchSpace(pt(0, P["neck_board_top"] - 10, 4)))
-    tl.addByTwoPoints(sk.modelToSketchSpace(pt(0, top - 10, -4)), sk.modelToSketchSpace(pt(0, 2, -18)))
+    add_tubing(design)
 
-    for c in design.allComponents:  # show solids only; the tubing sketch stays in the browser
+    for c in design.allComponents:  # show solids only
         for s in c.sketches:
             s.isLightBulbOn = False
         for pl in c.constructionPlanes:
