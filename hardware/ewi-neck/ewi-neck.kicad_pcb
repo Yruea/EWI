@@ -330,8 +330,8 @@
 			(uuid "2df5055d-95cf-48e4-b78e-f7f24e4ec480")
 		)
 		(fp_rect
-			(start -1.46 6.16)
-			(end 1.46 12.63)
+			(start -3.61 6.16)
+			(end -0.69 12.63)
 			(stroke
 				(width 0.1)
 				(type solid)
@@ -1388,8 +1388,8 @@
 			(uuid "1959b8dd-3217-43e9-901f-c7a97d02d4bd")
 		)
 		(fp_rect
-			(start -1.05 4.95)
-			(end 1.05 12.45)
+			(start -3.1 4.95)
+			(end -1 12.45)
 			(stroke
 				(width 0.1)
 				(type solid)

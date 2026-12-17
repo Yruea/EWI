@@ -63,7 +63,8 @@ def bq25185():
 def ms4525do():
     """TE MS4525DO, single side port, J-lead (ordering code SS...S). Package drawing, datasheet
     07/2023 page 12: 4 leads per side at 2.54 mm (0.100 in), lead width 0.5 mm, lead span 12.7 mm
-    overall and 10.4 mm inside the J bend, body 9.9 mm, port 7.5 mm beyond the body.
+    overall and 10.4 mm inside the J bend, body 9.9 mm, port 7.5 mm beyond the body, its axis 4.3 mm from
+    the pin 5-8 lead edge (2.05 mm toward pins 5-8).
     TE's PCB layout note was not obtained: pads span the J contact (10.4 to 12.7 mm) with 0.4 mm
     extra each way. Pins 1-4 up the right side, 5-8 down the left (top view), port at +Y."""
     items = []
@@ -73,7 +74,7 @@ def ms4525do():
         items.append(pad(i + 1, px, y, pl, pw))
         items.append(pad(5 + i, -px, -y, pl, pw))
     bw, bh, port = 10.4 / 2, 9.9 / 2, 7.5
-    items += [rect("F.Fab", -1.05, bh, 1.05, bh + port, 0.1),  # barb, 2.1 mm
+    items += [rect("F.Fab", -2.05 - 1.05, bh, -2.05 + 1.05, bh + port, 0.1),  # barb, 2.1 mm
               line("F.SilkS", -bw + 0.9, -bh - 0.12, bw - 0.9, -bh - 0.12), line("F.SilkS", -bw + 0.9, bh + 0.12, bw - 0.9, bh + 0.12),
               circle("F.SilkS", px, 5.0, 0.15, 0.3, "yes")]
     return footprint("TE_MS4525DO_SS_J-Lead", "TE MS4525DO single side port, J-lead (pin style S), 8 pins 2.54 mm, port 7.5 mm at +Y",
@@ -83,7 +84,8 @@ def ms4525do():
 def mp3v5004gp():
     """NXP case 1369-01 (98ASA99303D), 8-lead SOP with side port. Minimum recommended footprint,
     MPxx5004 datasheet section 4.2: pads 2.54 x 1.52 mm, 2.54 mm pitch, 16.76 mm row-to-row.
-    Body 12.32 x 12.32 max, port F = 6.47 max beyond the body at +Y, near pins 1 and 8.
+    Body 12.32 x 12.32 max, port F = 6.47 max beyond the body at +Y, its axis N = 2.15 mm off centre
+    toward pins 5-8.
     Pins 1-4 up the right side, 5-8 down the left."""
     items = []
     for i in range(4):
@@ -91,7 +93,7 @@ def mp3v5004gp():
         items.append(pad(i + 1, 8.38, y, 2.54, 1.52))
         items.append(pad(5 + i, -8.38, -y, 2.54, 1.52))
     b, port = 12.32 / 2, 6.47
-    items += [rect("F.Fab", -1.46, b, 1.46, b + port, 0.1),  # port, T = 2.92 min
+    items += [rect("F.Fab", -2.15 - 1.46, b, -2.15 + 1.46, b + port, 0.1),  # port, T = 2.92 min
               line("F.SilkS", -b, -b - 0.12, b, -b - 0.12), line("F.SilkS", -b, b + 0.12, b, b + 0.12),
               circle("F.SilkS", 8.38, 5.4, 0.15, 0.3, "yes")]
     return footprint("NXP_SOP-8_Case1369_SidePort", "NXP case 1369-01 (98ASA99303D) SOP-8 side port, 2.54 mm pitch (MP3V5004GP, MPXV5004GP)",

@@ -112,8 +112,6 @@ Sensor positions come from `hardware/gen_pcb.py` `KEYS` and are still approximat
 ## Not done yet
 
 - Fit a real MS4525DO to confirm its port height, which was scaled off the drawing.
-- The KiCad fab layers draw both sensor ports centred. They should be offset like the real parts. The
-  fab layer is not in the board order, so nothing has been built wrong.
 - Cast a test bladder and tune its wall and hardness against the bite sensor's range.
 - The brass bead round the deck and the cream piping round the leather pads. The pipe along those edges
   fails in Fusion on most edges, so the script skips those (one pad has its piping).
