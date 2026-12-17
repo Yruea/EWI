@@ -91,6 +91,52 @@ Breath out set to aftertouch sends channel pressure (2-byte 0xDn messages) inste
 
 **14-bit breath** (SPEC R9, opt-in) sends the breath CC as an MSB/LSB pair: the MSB on the chosen CC and the LSB on that CC + 32 (CC2 and CC34, for example). The LSB always follows the MSB, and only the LSB goes out when the MSB hasn't changed. TRS MIDI carries only about 1,000 3-byte messages a second. So 14-bit updates go out only for changes of 4 counts or more, at least 3 ms apart, which is still far above the 100 Hz breath bandwidth. Rest and full breath always go out at once. The onboard synth reads the MSB only.
 
+## Latency (SPEC R6, R7, V4)
+
+### Budget from the code and datasheets
+
+Worked out, not measured yet. Ranges run from best case to worst case.
+
+| Stage | Breath onset | Fingering change | Source |
+|---|---|---|---|
+| Wait for the next 1 ms control tick | 0-1 ms | 0-1 ms | `main.c` loop |
+| MS4525DO response / hall switch power-up | 0.5 ms | 0.1 ms (inside the tick) | SPEC sensor table |
+| Breath filter (80 Hz one-pole) to cross the 5 % note-on threshold | 0-1 ms | none | `ewi_lowpass`, test `test_latency_tools` |
+| Fingering settle | none | 3 ms | `ewi_voice.settle_ticks` |
+| **To MIDI out** | **0.5-2.5 ms** | **3.1-4.1 ms** | |
+| USB full-speed frame | 0-1 ms | 0-1 ms | USB 1 ms frames |
+| **Gesture to computer, USB-MIDI** | **0.5-3.5 ms** | **3.1-5.1 ms** | 10 ms limit: pass |
+| Synth picks the note up at its next 1 ms block | 0-1 ms | 0-1 ms | `audio.c` |
+| I2S DMA queue (2 full buffers ahead) | 2 ms | 2 ms | `audio.c` |
+| PCM5102A interpolation filter, 22/fs | 0.46 ms | 0.46 ms | Datasheet SLAS859C, Table 4 |
+| **Gesture to headphones, onboard synth** | **3.0-6.0 ms** | **5.6-7.6 ms** | 10 ms limit: pass |
+| BLE batching gate + connection interval | 0-7.5 ms + 7.5-15 ms | same | `ble.c`; R7 best effort |
+
+The key's mechanical travel is not counted. The fingering settle is the largest single item, and the first to shorten if measurement shows the margin is thin. Setting the PCM5102A's FLT pin high would switch to its low-latency filter, saving 0.4 ms, but that is a board change.
+
+### Measuring it (computer only)
+
+1. Build and flash the latency-test firmware. It plays a fixed 300 ms pattern by itself (breath onset, then a fingering change), so **never ship it**:
+
+   ```powershell
+   idf.py -B build-latency -D SDKCONFIG=build-latency/sdkconfig -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.latency" build flash
+   ```
+
+2. Plug the EWI into the computer over USB, then run:
+
+   ```powershell
+   pip install mido python-rtmidi
+   python tools/latency.py --port EWI --out latency-usb.md
+   ```
+
+   For 30 s, it collects the EWI's own timing reports (SysEx) and the note arrival times. Then it times 200 pings that the EWI echoes. It prints the onset and fingering-change latency for the synth and USB paths against the 10 ms limit, plus the arrival jitter against the 1 ms target. It exits non-zero on a fail.
+
+3. Where the OS lists the EWI's Bluetooth MIDI as a port (macOS: Audio MIDI Setup, Bluetooth), run it again with `--port "Echelis EWI" --ble`. Windows does not expose BLE-MIDI to this script.
+
+What the test mode measures inside the EWI: the time from the start of the tick that sampled the sensors to the MIDI send, and to the audio block holding the new note leaving for the DAC. The 2 ms DMA wait is calculated, not measured. What it can't see: the key's travel, the sensor's own response, and the DAC and amp. Those are added from the budget above.
+
+`python tools/latency.py --selftest` checks the script's decoding and its jitter fit without an EWI.
+
 ## Layout
 
 | Path | What |
@@ -102,6 +148,8 @@ Breath out set to aftertouch sends channel pressure (2-byte 0xDn messages) inste
 | `main/audio.c` | Synth to the PCM5102A over I2S |
 | `main/ble.c` | BLE-MIDI peripheral (NimBLE) |
 | `main/ui.c` | OLED, buttons, status LED, settings in NVS |
+| `main/latency.c` | Latency test mode, built only with `CONFIG_EWI_LATENCY_TEST` (`sdkconfig.latency`) |
+| `tools/latency.py` | Reads the latency test on a computer |
 | `main/main.c` | Startup and the control loop |
 | `test/` | Unity tests for `ewi_core` |
 

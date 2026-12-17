@@ -69,3 +69,14 @@ typedef struct {
 void ewi_blemidi_reset(ewi_blemidi *p, int max);
 // false when the message does not fit; send the packet, reset, and add it again
 bool ewi_blemidi_add(ewi_blemidi *p, uint16_t ms, uint8_t status, uint8_t d1, uint8_t d2);
+
+// Latency test (SPEC V4, firmware built with CONFIG_EWI_LATENCY_TEST). A fixed 300 ms cycle
+// replaces the sensors: breath steps on at 0 ms with note 62 (an onset), the fingering moves to 64
+// at 100 ms (a legato change, which waits out the fingering settle time), breath stops at 200 ms
+// and the fingering returns to 62 at 250 ms.
+enum { EWI_LAT_ONSET = 1, EWI_LAT_LEGATO = 2 };
+#define EWI_LAT_PERIOD_MS 300
+void ewi_latency_stimulus(uint32_t ms, float *breath, int *note);
+// SysEx report of one event, 12 bytes: F0 7D 45 4C, type, then the delays from the sensor
+// sampling tick to the MIDI send and to the audio leaving for the DAC, in us as three 7-bit groups each, F7.
+void ewi_latency_sysex(uint8_t out[12], int type, uint32_t midi_us, uint32_t audio_us);

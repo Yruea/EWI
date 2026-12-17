@@ -80,7 +80,12 @@ static void test_ms4525_scale(void)
 
 static uint8_t sent[32][3];
 static int n_sent;
-static void record(uint8_t s, uint8_t a, uint8_t b) { sent[n_sent][0] = s; sent[n_sent][1] = a; sent[n_sent][2] = b; n_sent++; }
+static void record(uint8_t s, uint8_t a, uint8_t b)
+{
+    TEST_ASSERT_TRUE_MESSAGE(n_sent < 32, "test MIDI log full");  // fail the test, never overrun the log
+    sent[n_sent][0] = s, sent[n_sent][1] = a, sent[n_sent][2] = b;
+    n_sent++;
+}
 static int notes_sent(uint8_t type)
 {
     int n = 0;
@@ -210,6 +215,47 @@ static void test_breath_14bit(void)
     n_sent = 0;
     ewi_voice_update(&v, 0.5f, 62, record);
     TEST_ASSERT_EQUAL_HEX8(0xD0, sent[0][0]);
+}
+
+static void test_latency_tools(void)
+{
+    float b;
+    int n;
+    ewi_latency_stimulus(0, &b, &n);
+    TEST_ASSERT_TRUE(b > 0.5f && n == 62);
+    ewi_latency_stimulus(150, &b, &n);
+    TEST_ASSERT_TRUE(b > 0.5f && n == 64);
+    ewi_latency_stimulus(250, &b, &n);
+    TEST_ASSERT_EQUAL_FLOAT(0.0f, b);
+    ewi_latency_stimulus(300 + 50, &b, &n);
+    TEST_ASSERT_TRUE(b > 0.5f && n == 62);  // repeats every 300 ms
+
+    // the stimulus through the voice: one onset, one legato change after the settle time, one note off
+    ewi_voice v;
+    ewi_voice_init(&v);
+    ewi_lowpass lp;
+    ewi_lowpass_init(&lp, 80.0f, 1000.0f);
+    int onset = -1, legato = -1, off = -1;
+    for (uint32_t ms = 0; ms < 600; ms++) {  // the second cycle shows the steady state
+        ewi_latency_stimulus(ms, &b, &n);
+        const int before = v.note;
+        n_sent = 0;  // only the note state matters here
+        ewi_voice_update(&v, ewi_lowpass_step(&lp, b), n, record);
+        if (before < 0 && v.note >= 0) onset = ms;
+        if (before >= 0 && v.note >= 0 && v.note != before) legato = ms;
+        if (before >= 0 && v.note < 0) off = ms;
+    }
+    TEST_ASSERT_EQUAL(300, onset);                    // breath passes 5 % on its first filtered tick
+    TEST_ASSERT_EQUAL(403, legato);                   // 3 ms fingering settle
+    TEST_ASSERT_TRUE(off > 500 && off < 515);         // breath decays through the 80 Hz filter to below 2 %
+
+    uint8_t x[12];
+    ewi_latency_sysex(x, EWI_LAT_LEGATO, 4321, 1234567);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(((uint8_t[]){0xF0, 0x7D, 'E', 'L', 2}), x, 5);
+    TEST_ASSERT_EQUAL_UINT32(4321, x[5] << 14 | x[6] << 7 | x[7]);
+    TEST_ASSERT_EQUAL_UINT32(1234567, x[8] << 14 | x[9] << 7 | x[10]);
+    for (int i = 1; i < 11; i++) TEST_ASSERT_TRUE(x[i] < 0x80);  // SysEx data bytes stay 7-bit
+    TEST_ASSERT_EQUAL_HEX8(0xF7, x[11]);
 }
 
 static void test_bite_bend(void)
@@ -422,6 +468,7 @@ void app_main(void)
     RUN_TEST(test_voice);
     RUN_TEST(test_aftertouch_breath);
     RUN_TEST(test_breath_14bit);
+    RUN_TEST(test_latency_tools);
     RUN_TEST(test_bite_bend);
     RUN_TEST(test_synth_silent_without_note);
     RUN_TEST(test_synth_pitch_and_breath);

@@ -42,3 +42,11 @@ extern ewi_settings settings;    // owned by ui.c; the control task reads it eve
 extern ewi_ui_status ui_status;  // written by the control task, shown by ui.c
 void settings_load(void);        // from NVS, or the defaults
 void ui_init(void);              // OLED, buttons and the menu task
+
+void midi_poll(void);  // every control tick: reads what the USB host sent (echoes pings in latency test mode)
+void midi_send_sysex(const uint8_t *msg, int len);  // USB only
+
+// Latency test mode (CONFIG_EWI_LATENCY_TEST): latency.c
+void latency_event(int type, int64_t sampled_at, int note);
+void latency_audio_out(int rendered_note);
+void latency_report(void);

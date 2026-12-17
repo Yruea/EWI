@@ -4,6 +4,7 @@
 #include "ewi_core.h"
 #include "io.h"
 #include "pins.h"
+#include "sdkconfig.h"
 #include "tinyusb.h"
 #include "tinyusb_default_config.h"
 
@@ -46,9 +47,6 @@ void midi_send(uint8_t status, uint8_t d1, uint8_t d2)
     const int len = ewi_midi_len(status);
     if (tud_midi_mounted()) {
         tud_midi_stream_write(0, msg, len);
-        // the host may send to the EWI too; drain it so the host never blocks
-        uint8_t packet[4];
-        while (tud_midi_available()) tud_midi_packet_read(packet);
     }
     uart_write_bytes(MIDI_UART, msg, len);  // buffered: never waits on the 1 ms/byte wire
 }
@@ -56,4 +54,20 @@ void midi_send(uint8_t status, uint8_t d1, uint8_t d2)
 bool usb_connected(void)
 {
     return tud_midi_mounted();
+}
+
+void midi_poll(void)
+{
+    // the host may send to the EWI too; drain it so the host never blocks
+    uint8_t packet[4];
+    while (tud_midi_available() && tud_midi_packet_read(packet)) {
+#if CONFIG_EWI_LATENCY_TEST
+        if (packet[1] == 0x9F) tud_midi_stream_write(0, packet + 1, 3);  // ping on channel 16: echo it at once
+#endif
+    }
+}
+
+void midi_send_sysex(const uint8_t *msg, int len)
+{
+    if (tud_midi_mounted()) tud_midi_stream_write(0, msg, len);
 }

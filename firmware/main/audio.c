@@ -8,6 +8,7 @@
 #include "freertos/task.h"
 #include "io.h"
 #include "pins.h"
+#include "sdkconfig.h"
 
 #define RATE  48000
 #define BLOCK 48  // 1 ms. With 3 DMA buffers, at most 3 ms waits between the synth and the DAC (SPEC R6)
@@ -32,10 +33,16 @@ static void audio_task(void *arg)
     float mono[BLOCK];
     int16_t frames[BLOCK * 2];
     for (;;) {
+        const int note = synth.note;  // the note this block starts with
         ewi_synth_render(&synth, mono, BLOCK);
         for (int i = 0; i < BLOCK; i++) frames[2 * i] = frames[2 * i + 1] = (int16_t)(mono[i] * 32767.0f);
         size_t written;
         i2s_channel_write(tx, frames, sizeof frames, &written, portMAX_DELAY);  // blocks until a DMA buffer frees
+#if CONFIG_EWI_LATENCY_TEST
+        latency_audio_out(note);
+#else
+        (void)note;
+#endif
     }
 }
 

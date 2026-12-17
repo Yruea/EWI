@@ -152,3 +152,20 @@ bool ewi_blemidi_add(ewi_blemidi *p, uint16_t ms, uint8_t status, uint8_t d1, ui
     if (len == 3) p->buf[p->len++] = d2 & 0x7F;
     return true;
 }
+
+void ewi_latency_stimulus(uint32_t ms, float *breath, int *note)
+{
+    const uint32_t t = ms % EWI_LAT_PERIOD_MS;
+    *breath = t < 200 ? 0.6f : 0.0f;
+    *note = t >= 100 && t < 250 ? 64 : 62;  // back to 62 in the silence, so an onset is breath alone
+}
+
+void ewi_latency_sysex(uint8_t out[12], int type, uint32_t midi_us, uint32_t audio_us)
+{
+    out[0] = 0xF0, out[1] = 0x7D, out[2] = 'E', out[3] = 'L', out[4] = type & 0x7F;  // 0x7D: non-commercial ID
+    for (int i = 0; i < 3; i++) {
+        out[5 + i] = midi_us >> (14 - 7 * i) & 0x7F;  // most significant group first; 21 bits, up to 2 s
+        out[8 + i] = audio_us >> (14 - 7 * i) & 0x7F;
+    }
+    out[11] = 0xF7;
+}

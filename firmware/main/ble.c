@@ -6,6 +6,7 @@
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_timer.h"
+#include "sdkconfig.h"
 #include "ewi_core.h"
 #include "host/ble_hs.h"
 #include "io.h"
@@ -30,7 +31,18 @@ static int64_t last_sent;
 
 static int midi_access(uint16_t conn_handle, uint16_t attr, struct ble_gatt_access_ctxt *ctxt, void *arg)
 {
-    return 0;  // reads return an empty packet (as the spec asks); incoming MIDI is ignored
+#if CONFIG_EWI_LATENCY_TEST
+    // echo whatever the central writes (latency.py pings), as a notification in the same BLE-MIDI format
+    if (ctxt->op == BLE_GATT_ACCESS_OP_WRITE_CHR) {
+        uint8_t buf[64];
+        uint16_t len = 0;
+        if (ble_hs_mbuf_to_flat(ctxt->om, buf, sizeof buf, &len) == 0) {
+            struct os_mbuf *om = ble_hs_mbuf_from_flat(buf, len);
+            if (om) ble_gatts_notify_custom(conn_handle, midi_handle, om);
+        }
+    }
+#endif
+    return 0;  // reads return an empty packet (as the spec asks); incoming MIDI is otherwise ignored
 }
 
 static const struct ble_gatt_svc_def services[] = {

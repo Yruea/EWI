@@ -1,0 +1,12 @@
+menu "EWI"
+
+config EWI_LATENCY_TEST
+    bool "Latency test mode (SPEC V4)"
+    default n
+    help
+        Replaces the key and breath sensors with a fixed 300 ms note pattern, reports the
+        sensor-to-MIDI and sensor-to-audio delay of every note event as SysEx over USB-MIDI, and
+        echoes ping notes on MIDI channel 16 over USB and BLE. Read the results with
+        firmware/tools/latency.py. Never ship a build with this on: the EWI plays by itself.
+
+endmenu

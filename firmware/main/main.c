@@ -7,7 +7,9 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "io.h"
+#include "esp_timer.h"
 #include "nvs_flash.h"
+#include "sdkconfig.h"
 
 static const char *TAG = "ewi";
 
@@ -58,6 +60,7 @@ static void control_task(void *arg)
     TickType_t wake = xTaskGetTickCount();
     for (;;) {
         vTaskDelayUntil(&wake, 1);
+        const int64_t sampled_at = esp_timer_get_time();  // the latency test times events from here
         const ewi_settings set = settings;  // the menu may change it at any time: read it once per tick
         if (set.channel != voice.channel) {  // end the note on the old channel, or it hangs there
             if (voice.note >= 0) send(0x80 | voice.channel, voice.note, 0);
@@ -74,8 +77,23 @@ static void control_task(void *arg)
         if (fingered >= 0) note = fingered + set.transpose;
 
         breath_read_pa(&pa);  // keeps the last good value on a stale or missed reading
-        float breath = ewi_lowpass_step(&lp, fmaxf(0.0f, (pa - breath_zero) / (set.breath_kpa * 1000.0f)));
+        float target = fmaxf(0.0f, (pa - breath_zero) / (set.breath_kpa * 1000.0f));
+#if CONFIG_EWI_LATENCY_TEST
+        int stim_note;  // the fixed test pattern replaces what the sensors read
+        ewi_latency_stimulus(tick, &target, &stim_note);
+        note = stim_note + set.transpose;
+#endif
+        const float breath = ewi_lowpass_step(&lp, target);
+        const int before = voice.note;
         ewi_voice_update(&voice, breath, note, send);
+#if CONFIG_EWI_LATENCY_TEST
+        if (voice.note >= 0 && voice.note != before)
+            latency_event(before < 0 ? EWI_LAT_ONSET : EWI_LAT_LEGATO, sampled_at, voice.note);
+        latency_report();
+#else
+        (void)before, (void)sampled_at;
+#endif
+        midi_poll();
 
         int bend = ewi_bite_bend(bite_read(), bite_rest, set.bite_depth) >> 4 << 4;  // drop ADC noise bits
         if (bend != last_bend) {
