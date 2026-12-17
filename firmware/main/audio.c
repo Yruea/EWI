@@ -22,6 +22,7 @@ void audio_midi(uint8_t status, uint8_t d1, uint8_t d2)
 
 void audio_apply(const ewi_settings *set)
 {
+    ewi_synth_preset(&synth, set->sound);
     synth.breath_cc = set->breath_cc;
     synth.gain = set->volume * 0.08f;  // 10 = 0.8, the level the synth was tuned at
 }

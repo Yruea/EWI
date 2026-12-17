@@ -10,12 +10,41 @@ void ewi_synth_init(ewi_synth *s, float fs)
     s->level_coef = 1.0f - expf(-1.0f / (0.005f * fs));  // 5 ms: smooths 7-bit breath steps, no clicks
 }
 
+static const struct {
+    const char *name;
+    float saw_mix, cutoff_min_hz, cutoff_max_hz, resonance, glide_ms;
+    int transpose;
+} presets[EWI_SYNTH_PRESETS] = {
+    {"Lead", 0.7f, 300, 6000, 0.30f, 15, 0},     // the default voice
+    {"Brass", 1.0f, 200, 4500, 0.15f, 10, 0},    // all saw, wide filter sweep
+    {"Reed", 0.0f, 500, 3500, 0.20f, 10, 0},     // square: odd harmonics, like a clarinet
+    {"Mellow", 0.2f, 400, 2000, 0.00f, 20, 0},   // dark and soft, flute-like
+    {"Bass", 0.8f, 150, 2500, 0.50f, 30, -12},   // an octave down
+    {"Squelch", 1.0f, 150, 8000, 0.80f, 40, 0},  // high resonance: the filter sings as breath opens it
+};
+
+void ewi_synth_preset(ewi_synth *s, int preset)
+{
+    if (preset < 0 || preset >= EWI_SYNTH_PRESETS) preset = 0;
+    s->saw_mix = presets[preset].saw_mix;
+    s->cutoff_min_hz = presets[preset].cutoff_min_hz;
+    s->cutoff_max_hz = presets[preset].cutoff_max_hz;
+    s->resonance = presets[preset].resonance;
+    s->glide_ms = presets[preset].glide_ms;
+    s->transpose = presets[preset].transpose;
+}
+
+const char *ewi_synth_preset_name(int preset)
+{
+    return presets[preset < 0 || preset >= EWI_SYNTH_PRESETS ? 0 : preset].name;
+}
+
 void ewi_synth_midi(ewi_synth *s, uint8_t status, uint8_t d1, uint8_t d2)
 {
     switch (status & 0xF0) {
     case 0x90:
         if (d2) {
-            s->target_freq = 440.0f * exp2f((d1 - 69) / 12.0f);
+            s->target_freq = 440.0f * exp2f((d1 + s->transpose - 69) / 12.0f);
             if (s->note < 0) s->freq = s->target_freq;  // glide only between legato notes
             s->note = d1;
             break;

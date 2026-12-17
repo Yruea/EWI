@@ -3,14 +3,16 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "ewi_synth.h"
+
 void ewi_settings_default(ewi_settings *s)
 {
-    *s = (ewi_settings){.breath_cc = 2, .channel = 0, .transpose = 0, .breath_kpa = 8, .bite_depth = 2, .volume = 8};
+    *s = (ewi_settings){.sound = 0, .breath_cc = 2, .channel = 0, .transpose = 0, .breath_kpa = 8, .bite_depth = 2, .volume = 8};
 }
 
 bool ewi_settings_valid(const ewi_settings *s)
 {
-    return (s->breath_cc == 2 || s->breath_cc == 11 || s->breath_cc == 7 || s->breath_cc == 1) && s->channel <= 15 &&
+    return s->sound < EWI_SYNTH_PRESETS && (s->breath_cc == 2 || s->breath_cc == 11 || s->breath_cc == 7 || s->breath_cc == 1) && s->channel <= 15 &&
            s->transpose >= -12 && s->transpose <= 12 && s->breath_kpa >= 4 && s->breath_kpa <= 12 &&
            s->bite_depth <= 4 && s->volume <= 10;
 }
@@ -24,17 +26,18 @@ static void step(ewi_settings *s, int item, int dir)
 {
     static const uint8_t ccs[] = {2, 11, 7, 1};
     switch (item) {
-    case 0: {
+    case 0: s->sound = (s->sound + dir + EWI_SYNTH_PRESETS) % EWI_SYNTH_PRESETS; break;
+    case 1: {
         int k = 0;
         while (k < 3 && ccs[k] != s->breath_cc) k++;
         s->breath_cc = ccs[(k + dir + 4) % 4];
         break;
     }
-    case 1: s->channel = clamp(s->channel + dir, 0, 15); break;
-    case 2: s->transpose = clamp(s->transpose + dir, -12, 12); break;
-    case 3: s->breath_kpa = clamp(s->breath_kpa + dir, 4, 12); break;
-    case 4: s->bite_depth = clamp(s->bite_depth + dir, 0, 4); break;
-    case 5: s->volume = clamp(s->volume + dir, 0, 10); break;
+    case 2: s->channel = clamp(s->channel + dir, 0, 15); break;
+    case 3: s->transpose = clamp(s->transpose + dir, -12, 12); break;
+    case 4: s->breath_kpa = clamp(s->breath_kpa + dir, 4, 12); break;
+    case 5: s->bite_depth = clamp(s->bite_depth + dir, 0, 4); break;
+    case 6: s->volume = clamp(s->volume + dir, 0, 10); break;
     }
 }
 
@@ -157,7 +160,7 @@ static int text_width(const char *t, int scale)
 
 void ewi_ui_draw(ewi_fb *fb, const ewi_menu *m, const ewi_settings *s, const ewi_ui_status *st)
 {
-    static const char *labels[EWI_MENU_ITEMS] = {"Breath CC", "MIDI channel", "Transpose", "Breath range", "Vibrato (bite)", "Synth volume"};
+    static const char *labels[EWI_MENU_ITEMS] = {"Sound", "Breath CC", "MIDI channel", "Transpose", "Breath range", "Vibrato (bite)", "Synth volume"};
     char t[24];
     ewi_fb_clear(fb);
     if (m->item < 0) {
@@ -184,12 +187,13 @@ void ewi_ui_draw(ewi_fb *fb, const ewi_menu *m, const ewi_settings *s, const ewi
     ewi_fb_text(fb, 128 - text_width(t, 1), 0, t, 1);
     ewi_fb_text(fb, 0, 14, labels[m->item], 1);
     switch (m->item) {
-    case 0: snprintf(t, sizeof t, "CC%d", s->breath_cc); break;
-    case 1: snprintf(t, sizeof t, "%d", s->channel + 1); break;
-    case 2: snprintf(t, sizeof t, "%+d", s->transpose); break;
-    case 3: snprintf(t, sizeof t, "%d kPa", s->breath_kpa); break;
-    case 4: s->bite_depth ? snprintf(t, sizeof t, "%d", s->bite_depth) : snprintf(t, sizeof t, "Off"); break;
-    case 5: snprintf(t, sizeof t, "%d", s->volume); break;
+    case 0: snprintf(t, sizeof t, "%s", ewi_synth_preset_name(s->sound)); break;
+    case 1: snprintf(t, sizeof t, "CC%d", s->breath_cc); break;
+    case 2: snprintf(t, sizeof t, "%d", s->channel + 1); break;
+    case 3: snprintf(t, sizeof t, "%+d", s->transpose); break;
+    case 4: snprintf(t, sizeof t, "%d kPa", s->breath_kpa); break;
+    case 5: s->bite_depth ? snprintf(t, sizeof t, "%d", s->bite_depth) : snprintf(t, sizeof t, "Off"); break;
+    case 6: snprintf(t, sizeof t, "%d", s->volume); break;
     }
     ewi_fb_text(fb, 0, 28, t, 2);
     ewi_fb_text(fb, 0, 56, "MENU next  UP/DN set", 1);

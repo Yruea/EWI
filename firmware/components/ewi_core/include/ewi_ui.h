@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 typedef struct {
+    uint8_t sound;       // synth preset, 0 to EWI_SYNTH_PRESETS - 1
     uint8_t breath_cc;   // 2, 11, 7 or 1 (SPEC R9)
     uint8_t channel;     // 0-15, shown as 1-16
     int8_t transpose;    // -12 to +12 semitones
@@ -17,7 +18,7 @@ void ewi_settings_default(ewi_settings *s);
 bool ewi_settings_valid(const ewi_settings *s);
 
 enum { EWI_BTN_MENU, EWI_BTN_UP, EWI_BTN_DOWN };
-#define EWI_MENU_ITEMS 6
+#define EWI_MENU_ITEMS 7
 
 typedef struct {
     int item;     // -1 = home screen, else the setting shown

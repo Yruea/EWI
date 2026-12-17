@@ -190,6 +190,30 @@ static void test_synth_pitch_and_breath(void)
     TEST_ASSERT_EQUAL_FLOAT(0.0f, play(&s, NULL));
 }
 
+static void test_synth_presets(void)
+{
+    for (int p = 0; p < EWI_SYNTH_PRESETS; p++) {
+        ewi_synth s;
+        ewi_synth_init(&s, FS);
+        ewi_synth_preset(&s, p);
+        ewi_synth_midi(&s, 0x90, 62, 100);
+        ewi_synth_midi(&s, 0xB0, 2, 127);
+        const float rms = play(&s, NULL);  // play() also checks every sample is within -1..1
+        TEST_ASSERT_TRUE_MESSAGE(rms > 0.02f && rms == rms, ewi_synth_preset_name(p));  // sounds, and not NaN
+    }
+    ewi_synth s;
+    ewi_synth_init(&s, FS);
+    ewi_synth_preset(&s, 4);
+    TEST_ASSERT_EQUAL_STRING("Bass", ewi_synth_preset_name(4));
+    s.saw_mix = 1.0f, s.cutoff_max_hz = 600, s.resonance = 0;  // clean saw, so zero crossings give the pitch
+    ewi_synth_midi(&s, 0x90, 69, 100);
+    ewi_synth_midi(&s, 0xB0, 2, 127);
+    float hz;
+    play(&s, &hz);
+    TEST_ASSERT_FLOAT_WITHIN(3.0f, 220.0f, hz);  // A4 fingered, A3 sounds
+    TEST_ASSERT_EQUAL_STRING("Lead", ewi_synth_preset_name(99));
+}
+
 static void test_blemidi_packet(void)
 {
     ewi_blemidi p;
@@ -219,6 +243,9 @@ static void test_menu(void)
     TEST_ASSERT_EQUAL(-1, m.item);
     ewi_menu_button(&m, &s, EWI_BTN_MENU);
     TEST_ASSERT_EQUAL(0, m.item);
+    ewi_menu_button(&m, &s, EWI_BTN_DOWN);
+    TEST_ASSERT_EQUAL(EWI_SYNTH_PRESETS - 1, s.sound);  // sounds wrap around
+    ewi_menu_button(&m, &s, EWI_BTN_MENU);
     ewi_menu_button(&m, &s, EWI_BTN_UP);
     TEST_ASSERT_EQUAL(11, s.breath_cc);
     ewi_menu_button(&m, &s, EWI_BTN_DOWN);
@@ -228,7 +255,7 @@ static void test_menu(void)
     for (int i = 0; i < 20; i++) ewi_menu_button(&m, &s, EWI_BTN_UP);
     TEST_ASSERT_EQUAL(15, s.channel);  // stops at channel 16
     TEST_ASSERT_TRUE(ewi_settings_valid(&s));
-    for (int i = 2; i < EWI_MENU_ITEMS; i++) TEST_ASSERT_FALSE(ewi_menu_button(&m, &s, EWI_BTN_MENU));
+    for (int i = 3; i < EWI_MENU_ITEMS; i++) TEST_ASSERT_FALSE(ewi_menu_button(&m, &s, EWI_BTN_MENU));
     TEST_ASSERT_TRUE(ewi_menu_button(&m, &s, EWI_BTN_MENU));  // past the last item: closes, save
     TEST_ASSERT_EQUAL(-1, m.item);
 
@@ -308,6 +335,7 @@ void app_main(void)
     RUN_TEST(test_bite_bend);
     RUN_TEST(test_synth_silent_without_note);
     RUN_TEST(test_synth_pitch_and_breath);
+    RUN_TEST(test_synth_presets);
     RUN_TEST(test_blemidi_packet);
     RUN_TEST(test_menu);
     RUN_TEST(test_screen);

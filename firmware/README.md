@@ -24,6 +24,19 @@ One analog-style voice (`components/ewi_core/ewi_synth.c`) plays the same MIDI m
 - Breath sets loudness through a 5 ms smoother, so the 7-bit breath CC never steps audibly.
 - Legato notes glide over 15 ms. Bite bends pitch up to 1 semitone each way.
 
+Six presets, picked under **Sound** in the menu:
+
+| Preset | Character | Saw / square | Filter (no breath to full) | Resonance | Glide |
+|---|---|---|---|---|---|
+| Lead | The default voice | 70 % saw | 300 Hz-6 kHz | 0.30 | 15 ms |
+| Brass | Bright, wide sweep | All saw | 200 Hz-4.5 kHz | 0.15 | 10 ms |
+| Reed | Clarinet-like odd harmonics | All square | 500 Hz-3.5 kHz | 0.20 | 10 ms |
+| Mellow | Dark and soft, flute-like | 20 % saw | 400 Hz-2 kHz | 0 | 20 ms |
+| Bass | An octave down | 80 % saw | 150 Hz-2.5 kHz | 0.50 | 30 ms |
+| Squelch | The filter sings as breath opens it | All saw | 150 Hz-8 kHz | 0.80 | 40 ms |
+
+A preset changes only the onboard synth; MIDI out is the same for all of them. Bass plays an octave down on the synth only. To shift MIDI too, use Transpose. The presets were tuned by reasoning, not by ear: they need a listen on hardware.
+
 An audio task on core 0 renders 1 ms blocks at 48 kHz into I2S, and three DMA buffers add at most 3 ms on the way to the DAC. The DAC mute and the headphone-amp enable pins stay low until I2S is running, so power-up doesn't pop.
 
 ## BLE-MIDI
@@ -49,6 +62,7 @@ The menu closes after 5 s without a press. Changed settings are saved to flash (
 
 | Setting | Range | Default |
 |---|---|---|
+| Sound | Lead, Brass, Reed, Mellow, Bass, Squelch | Lead |
 | Breath CC | CC2, CC11, CC7, CC1 | CC2 |
 | MIDI channel | 1-16 | 1 |
 | Transpose | -12 to +12 semitones | 0 |
@@ -72,7 +86,7 @@ Changing the channel ends the sounding note on the old channel, so it can't hang
 
 The pins can't tell "charge done" from "unplugged", so there is no FULL indicator. The 18 kΩ on ILIM sets a 500 mA input limit and 4.2 V charge voltage (Table 6-1). The charger cuts off a flat cell by itself (battery undervoltage protection), so the firmware has no low-battery shutdown.
 
-Not done yet: synth presets, aftertouch as a breath output (SPEC R9), and 14-bit breath.
+Not done yet: aftertouch as a breath output (SPEC R9), and 14-bit breath.
 
 ## Layout
 
