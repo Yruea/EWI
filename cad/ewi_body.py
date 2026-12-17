@@ -749,7 +749,7 @@ def run(_context: str):
     for b in leather:  # cream piping round each pad's face, on the line where the face meets its rounded edge
         big = max(f.area for f in b.faces)
         face = max((f for f in b.faces if f.area > 0.3 * big), key=lambda f: abs(f.centroid.x))
-        piping.append(pipe_along(body_c, next(lp for lp in face.loops if lp.isOuter), 0.7, AP["Deck cream"], "piping"))
+        piping.append(pipe_along(body_c, next(lp for lp in face.loops if lp.isOuter), 0.7, AP["Deck cream"], "piping", corner=3.0))
     for i, b in enumerate(leather):
         b = b.moveToComponent(pads_occ)
         b.name, b.appearance = f"Pad {i + 1}", AP["Leather oxblood"]
