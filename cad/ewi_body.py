@@ -290,6 +290,55 @@ def _box(c, x0, x1, y0, y1, z0, z1, op, target=None):
     return c.features.extrudeFeatures.add(ei)
 
 
+def _zcyl(c, x, y, z0, z1, r, op, target=None):
+    """Cylinder along Z from z0 to z1 in component c."""
+    sk = c.sketches.add(c.xYConstructionPlane)
+    sk.isLightBulbOn = False
+    sk.sketchCurves.sketchCircles.addByCenterRadius(sk.modelToSketchSpace(pt(x, y)), mm(r))
+    ei = c.features.extrudeFeatures.createInput(sk.profiles.item(0), op)
+    ei.startExtent = adsk.fusion.OffsetStartDefinition.create(val(z0))
+    ei.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(z1 - z0)), adsk.fusion.ExtentDirections.PositiveExtentDirection)
+    if target:
+        ei.participantBodies = [target]
+    return c.features.extrudeFeatures.add(ei)
+
+
+def _bite_bladder(mp, mpb, floor, crown, y0, y1, nx, ny, ap):
+    """Silicone bite bladder in its pocket: groove and counterbore in the mouthpiece, then the bladder.
+
+    (nx, ny) is the outlet nipple's position over the bite channel's riser.
+    """
+    B, hw = BLADDER, BITE["half_w"]
+    NEW = adsk.fusion.FeatureOperations.NewBodyFeatureOperation
+    CUT = adsk.fusion.FeatureOperations.CutFeatureOperation
+    JOIN = adsk.fusion.FeatureOperations.JoinFeatureOperation
+    lip, g, w = B["lip"], B["gap"], B["wall"]
+    _box(mp, -hw - lip, hw + lip, y0 - lip, y1 + lip, floor, floor + B["lip_h"], CUT, mpb)  # undercut groove
+    _zcyl(mp, nx, ny, floor - B["nipple_l"], floor + 0.1, B["nipple_r"] - B["press"], CUT, mpb)  # counterbore
+
+    pillow = _box(mp, -hw + g, hw - g, y0 + g, y1 - g, floor, crown + B["proud"], NEW).bodies.item(0)
+    fi = mp.features.filletFeatures.createInput()
+    topf = max(pillow.faces, key=lambda f: f.centroid.z)
+    fi.addConstantRadiusEdgeSet(adsk.core.ObjectCollection.createWithArray(list(topf.edges)), val(1.2), True)
+    mp.features.filletFeatures.add(fi)
+    pillow = mp.bRepBodies.item(mp.bRepBodies.count - 1)
+    si = mp.features.shellFeatures.createInput(adsk.core.ObjectCollection.createWithArray([pillow]), False)
+    si.insideThickness = val(w)  # closed shell: a sealed air pocket
+    mp.features.shellFeatures.add(si)
+    pillow = mp.bRepBodies.item(mp.bRepBodies.count - 1)
+
+    flange = _box(mp, -hw - lip + g / 2, hw + lip - g / 2, y0 - lip + g / 2, y1 + lip - g / 2, floor, floor + B["lip_h"],
+                  NEW).bodies.item(0)
+    _box(mp, -hw + g + w, hw - g - w, y0 + g + w, y1 - g - w, floor - 1, floor + B["lip_h"] + 1, CUT, flange)  # ring only
+    nipple = _zcyl(mp, nx, ny, floor - B["nipple_l"], floor + w, B["nipple_r"], NEW).bodies.item(0)
+    ci = mp.features.combineFeatures.createInput(pillow, adsk.core.ObjectCollection.createWithArray([flange, nipple]))
+    ci.operation = JOIN
+    mp.features.combineFeatures.add(ci)
+    _zcyl(mp, nx, ny, floor - B["nipple_l"] - 0.1, floor + w + 0.2, B["bore_r"], CUT, pillow)  # outlet into the pocket
+    pillow.name, pillow.appearance = "bite bladder", ap
+    return pillow
+
+
 def _tube(tc, points, name, ap):
     """Hollow silicone tube along a fitted spline through model-space points."""
     sk = tc.sketches.add(tc.xYConstructionPlane)
@@ -370,7 +419,12 @@ def add_tubing(design):
 # MP3V5004GP on the neck board (KiCad U2 at x 13, y 36.25, side port toward the mouthpiece).
 # shortcut: package and port are placeholders sized from the Case 1369 outline; check against the part.
 BITE_SENSOR = dict(centre=(0.0, P["neck_board_top"] - 36.25), size=(10.5, 7.6, 3.5), port_z=2.55)
-BITE = dict(y=(38.0, 48.0), half_w=4.8, depth=1.5, barb_x=5.0)  # pad span above the socket top, mm
+BITE = dict(y=(38.0, 48.0), half_w=4.8, depth=2.5, barb_x=5.0)  # pocket span above the socket top, mm
+# Bite bladder: moulded silicone, Shore 40A. A hollow pillow with a lip that snaps into an undercut groove
+# in the pocket (sealed with a bead of RTV silicone) and an outlet nipple pressed into a counterbore over
+# the bite channel. A 2.5 mm pillow with a 0.5 mm wall gives about 2 mm of squeeze before it bottoms.
+BLADDER = dict(wall=0.5, proud=0.6, gap=0.1, lip=0.4, lip_h=0.6, nipple_r=0.8, nipple_l=1.6, bore_r=0.4,
+               press=0.05)  # press: radial interference of the nipple in its counterbore
 
 
 def add_bite_line(design):
@@ -398,20 +452,11 @@ def add_bite_line(design):
     crown = 12.0 + (4.5 - 12.0) * t
     floor = crown - BITE["depth"]
     hw = BITE["half_w"]
-    _box(mp, -hw, hw, y0, y1, floor, crown + 5.0, CUT, mpb)
-    pad = _box(mp, -hw + 0.2, hw - 0.2, y0 + 0.2, y1 - 0.2, floor, crown + 0.6, NEW).bodies.item(0)
-    try:
-        fi = mp.features.filletFeatures.createInput()
-        topf = max(pad.faces, key=lambda f: f.centroid.z)
-        fi.addConstantRadiusEdgeSet(adsk.core.ObjectCollection.createWithArray(list(topf.edges)), val(1.2), True)
-        mp.features.filletFeatures.add(fi)
-    except RuntimeError:
-        pass  # shortcut: square-edged pad if the fillet does not fit
-    pad = mp.bRepBodies.item(mp.bRepBodies.count - 1)
-    pad.name, pad.appearance = "bite pad", AP("Rubber")
-
-    # channel: up the mouthpiece beside the breath bore, then across to the pad floor
     bx, ym = BITE["barb_x"], (y0 + y1) / 2
+    _box(mp, -hw, hw, y0, y1, floor, crown + 5.0, CUT, mpb)
+    _bite_bladder(mp, mpb, floor, crown, y0, y1, bx * 0.5, ym, AP("Pearl ivory"))  # translucent silicone look, like the tubing
+
+    # channel: up the mouthpiece beside the breath bore, then across to the bladder's outlet
     _ycyl(mp, bx, 0, base - 5.0, base + 0.2, 1.0, JOIN, mpb)  # third barb
     _ycyl(mp, bx, 0, base - 5.5, ym + 0.5, 0.5, CUT, mpb)
     sk = mp.sketches.add(mp.xYConstructionPlane)

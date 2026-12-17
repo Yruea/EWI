@@ -76,15 +76,24 @@ Sensor positions come from `hardware/gen_pcb.py` `KEYS` and are still approximat
     placeholder sized from the datasheet outline; the second port vents into the body.
   - The back barb drains condensate down the left side, between the main board's card guides and the
     cradle ribs, and out through a hole in the shoulder. Water never runs toward the sensor or the boards.
-  - A rubber bite pad sits in a 1.5 mm pocket on the mouthpiece's teeth side, opposite the reed. In the
-    real part it is a sealed silicone bladder with a 0.5 mm wall. Biting it pushes air down a 1 mm channel
-    to a third barb. The channel runs beside the breath bore and never joins it. From the barb, a line runs
+  - A bite bladder sits in a 2.5 mm pocket on the mouthpiece's teeth side, opposite the reed. Biting it
+    pushes air down a 1 mm channel to a third barb. The channel runs beside the breath bore and never joins it. From the barb, a line runs
     down the right side, past the breath sensor, to the side port of the MP3V5004GP bite sensor. The bite
     sensor is also a placeholder.
 
-| Mouthpiece bite pad | Tubing at the neck | Tubing inside the body |
-|---|---|---|
-| ![bite](../media/ewi-mouthpiece-bite.png) | ![neck](../media/ewi-tubing-neck.png) | ![inside](../media/ewi-tubing-inside.png) |
+- **Bite bladder.** Moulded silicone, Shore 40A (`BLADDER` in the script).
+  - **Shape.** A hollow pillow, 9.4 x 9.4 mm, with a 0.5 mm wall and rounded top edges. It stands about
+    0.5 mm proud of the mouthpiece and gives about 2 mm of squeeze before it bottoms.
+  - **Seal.** A 0.4 mm lip round its base snaps into an undercut groove in the pocket walls, 0.6 mm high.
+    A bead of RTV silicone seals it. The groove leaves at least 1 mm of wall to the mouthpiece's outside.
+  - **Outlet.** A nipple underneath, 1.6 mm OD with a 0.8 mm bore, presses 0.05 mm into a counterbore over
+    the bite channel. The air inside the bladder can reach only the channel.
+  - **Making it.** Cast it in a two-part mould with a pin core for the cavity, or buy a stock silicone
+    bulb of the same size and trim it to the pocket.
+
+| Mouthpiece bite pad | Bite bladder from below | Tubing at the neck | Tubing inside the body |
+|---|---|---|---|
+| ![bite](../media/ewi-mouthpiece-bite.png) | ![bladder](../media/ewi-bite-bladder.png) | ![neck](../media/ewi-tubing-neck.png) | ![inside](../media/ewi-tubing-inside.png) |
 
 - **Checks.** Fusion's interference check finds no clash between any board or the battery and the shell,
   deck, keys, mouthpiece or tubing. The tubes clear every board, guide and rib; they touch only the barbs
@@ -94,7 +103,7 @@ Sensor positions come from `hardware/gen_pcb.py` `KEYS` and are still approximat
 ## Not done yet
 
 - Check the MS4525DO and MP3V5004GP port positions against the real parts before printing the mouthpiece.
-- Design the bite bladder itself (moulded silicone) and how it seals into its pocket.
+- Cast a test bladder and tune its wall and hardness against the bite sensor's range.
 - The brass bead round the deck and the cream piping round the leather pads. The pipe along those edges
   fails in Fusion on most edges, so the script skips those (one pad has its piping).
 - Magnet strength against the hall sensor's range (SPEC M13).
