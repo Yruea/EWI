@@ -72,15 +72,22 @@ Sensor positions come from `hardware/gen_pcb.py` `KEYS` and are still approximat
   the shell.
 - **Breath, bite and drain tubing.** Silicone tube, 3.2 mm outside and 1.6 mm bore. The mouthpiece is bored from
   the tip into a small plenum over a 1 mm floor, with two barbs under it.
-  - The front barb feeds the MS4525DO breath sensor on the neck board. The sensor and its two ports are a
-    placeholder sized from the datasheet outline; the second port vents into the body.
+  - The front barb feeds the MS4525DO breath sensor on the neck board. The sensor is modelled from TE's
+    drawing for the single-side-port J-lead part (MS4525DO-SS...S, datasheet 07/2023 p.12): 12.7 x 9.9 mm
+    and 7.5 mm tall, with one 2.1 mm port 2.05 mm right of centre that reaches 7.5 mm past the body.
   - The back barb drains condensate down the left side, between the main board's card guides and the
     cradle ribs, and out through a hole in the shoulder. Water never runs toward the sensor or the boards.
   - A bite bladder sits in a 3 mm pocket on the mouthpiece's teeth side, opposite the reed, 14 to 24 mm
     back from the tip. Biting it
     pushes air down a 1 mm channel to a third barb. The channel runs beside the breath bore and never joins it. From the barb, a line runs
-    down the right side, past the breath sensor, to the side port of the MP3V5004GP bite sensor. The bite
-    sensor is also a placeholder.
+    down the right side, past the breath sensor, to the side port of the MP3V5004GP bite sensor. That sensor
+    is modelled from NXP's case 1369-01 drawing (98ASA99303D): a body 12.07 mm square and 8 mm tall, with a
+    3.05 mm port 2.15 mm right of centre, 7.11 mm up, that reaches 6.35 mm past the body. The bite line is
+    a larger tube (2.4 mm bore) on a 2.8 mm barb, because it has to stretch over that port.
+  - **Port check.** Both ports come off the same side as pins 5-8. The KiCad placement turns both parts
+    180 degrees, so both ports sit on the right (+X). Each tube ends on its port. The only contacts are
+    where tubes sit on barbs and ports. Nothing touches the shell, the boards or the other sensor. The
+    MS4525DO port height (5.9 mm) is scaled off the drawing, so it is good to about 0.5 mm.
 
 - **Bite bladder.** Moulded silicone, Shore 40A (`BLADDER` in the script).
   - **Shape.** A hollow pillow, 7.8 x 9.8 mm and 3.6 mm tall, with a 0.5 mm wall and rounded top edges.
@@ -104,7 +111,9 @@ Sensor positions come from `hardware/gen_pcb.py` `KEYS` and are still approximat
 
 ## Not done yet
 
-- Check the MS4525DO and MP3V5004GP port positions against the real parts before printing the mouthpiece.
+- Fit a real MS4525DO to confirm its port height, which was scaled off the drawing.
+- The KiCad fab layers draw both sensor ports centred. They should be offset like the real parts. The
+  fab layer is not in the board order, so nothing has been built wrong.
 - Cast a test bladder and tune its wall and hardness against the bite sensor's range.
 - The brass bead round the deck and the cream piping round the leather pads. The pipe along those edges
   fails in Fusion on most edges, so the script skips those (one pad has its piping).

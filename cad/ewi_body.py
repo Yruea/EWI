@@ -254,10 +254,13 @@ def superellipse_pts(W, D, n, count=32):
 
 
 TUBE = dict(od=3.2, wall=0.8)  # silicone, 1.6 mm bore: slides over 2 mm barbs
-# MS4525DO on the neck board (KiCad U1 at x 13, y 12.745 on a 26 x 52 board, ports toward the mouthpiece).
-# shortcut: the sensor body and port spacing are placeholders sized from the datasheet outline, check against
-# the part before printing the mouthpiece.
-BREATH_SENSOR = dict(centre=(0.0, P["neck_board_top"] - 12.745), size=(10.0, 10.0, 4.5), port_x=(-2.0, 2.0), port_z=3.0)
+# Sensors on the neck board, port toward the mouthpiece (KiCad rotation 180, so footprint -x is world +x).
+# size: outline (x, y, height above the board top); port: (x, height of its axis above the board top).
+# MS4525DO-SS...S, U1 at x 13, y 12.745 on a 26 x 52 board. TE datasheet 07/2023 p.12: 12.7 mm over the
+# J-leads, body 9.9 long and 4.1 thick on 3.4 mm leads (7.5 tall), one 2.1 mm port 7.5 mm past the body,
+# 4.3 mm from the lead edge (2.05 off centre). The port height is scaled off the drawing, +-0.5 mm.
+BREATH_SENSOR = dict(centre=(0.0, P["neck_board_top"] - 12.745), size=(12.7, 9.9, 7.5), port=(2.05, 5.9), port_len=7.5,
+                     port_r=1.05)
 DRAIN_X, DRAIN_Z = -22.0, -6.8  # left side, between the main board's card guides (top z -8.5) and the cradle ribs (bottom z -5)
 
 
@@ -339,8 +342,9 @@ def _bite_bladder(mp, mpb, floor, crown, y0, y1, nx, ny, ap):
     return pillow
 
 
-def _tube(tc, points, name, ap):
+def _tube(tc, points, name, ap, spec=None):
     """Hollow silicone tube along a fitted spline through model-space points."""
+    spec = spec or TUBE
     sk = tc.sketches.add(tc.xYConstructionPlane)
     sk.isLightBulbOn = False
     col = adsk.core.ObjectCollection.create()
@@ -348,11 +352,24 @@ def _tube(tc, points, name, ap):
         col.add(sk.modelToSketchSpace(pt(*p)))
     path = tc.features.createPath(sk.sketchCurves.sketchFittedSplines.add(col), False)
     pi = tc.features.pipeFeatures.createInput(path, adsk.fusion.FeatureOperations.NewBodyFeatureOperation)
-    pi.sectionSize = val(TUBE["od"])
-    pi.sectionThickness = val(TUBE["wall"])
+    pi.sectionSize = val(spec["od"])
+    pi.sectionThickness = val(spec["wall"])
     b = tc.features.pipeFeatures.add(pi).bodies.item(0)
     b.name, b.appearance = name, ap
     return b
+
+
+def _sensor(tc, spec, name, ap_body, ap_port):
+    """Sensor outline on the neck board's top face (z 0.8) and its side port. Returns (port x, port z, tip y)."""
+    NEW = adsk.fusion.FeatureOperations.NewBodyFeatureOperation
+    (cx, cy), (sw, sl, sh) = spec["centre"], spec["size"]
+    px, pz = spec["port"]
+    b = _box(tc, cx - sw / 2, cx + sw / 2, cy - sl / 2, cy + sl / 2, 0.8, 0.8 + sh, NEW).bodies.item(0)
+    b.name, b.appearance = name, ap_body
+    tip = cy + sl / 2 + spec["port_len"]
+    b = _ycyl(tc, cx + px, 0.8 + pz, cy + sl / 2 - 0.5, tip, spec["port_r"], NEW).bodies.item(0)
+    b.name, b.appearance = name + " port", ap_port
+    return cx + px, 0.8 + pz, tip
 
 
 def add_tubing(design):
@@ -386,26 +403,7 @@ def add_tubing(design):
         ycyl(mp, 0, z, base - 5.0, base + 0.2, 1.0, JOIN, mpb)
         ycyl(mp, 0, z, base - 5.5, base + 1.5, 0.5, CUT, mpb)
 
-    # breath sensor placeholder with its two port barbs (the second port vents to the body)
-    (cx, cy), (sw, sl, sh) = BREATH_SENSOR["centre"], BREATH_SENSOR["size"]
-    pz = BREATH_SENSOR["port_z"]
-    sk = tc.sketches.add(tc.xYConstructionPlane)
-    sk.isLightBulbOn = False
-    sk.sketchCurves.sketchLines.addTwoPointRectangle(sk.modelToSketchSpace(pt(cx - sw / 2, cy - sl / 2)),
-                                                     sk.modelToSketchSpace(pt(cx + sw / 2, cy + sl / 2)))
-    ei = tc.features.extrudeFeatures.createInput(sk.profiles.item(0), NEW)
-    ei.startExtent = adsk.fusion.OffsetStartDefinition.create(val(0.8))
-    ei.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(val(sh)), adsk.fusion.ExtentDirections.PositiveExtentDirection)
-    sb = tc.features.extrudeFeatures.add(ei).bodies.item(0)
-    sb.name, sb.appearance = "MS4525DO (placeholder)", AP("Glass")
-    for px in BREATH_SENSOR["port_x"]:
-        b = ycyl(tc, px, pz, cy + sl / 2 - 0.5, cy + sl / 2 + 4.0, 1.0, NEW).bodies.item(0)
-        b.name, b.appearance = "MS4525DO port", AP("Nickel")
-    port_y = cy + sl / 2 + 2.0  # tube slides 2 mm onto the port barb
-
-    px = BREATH_SENSOR["port_x"][0]
-    tube([(0, base - 2.0, 2.2), (0, base - 9.0, 2.4), (px / 2, base - 18.0, pz), (px, port_y + 6.0, pz), (px, port_y, pz)],
-         "breath tube")
+    breath_line(design)
     dx, dz = DRAIN_X, DRAIN_Z
     tube([(0, base - 2.0, -2.2), (0, base - 9.0, -4.5), (0, base - 21.0, -8.0), (0, 440, -9.0), (0, 415, -9.0),
           (-8, 398, -8.5), (-18, 380, -7.2), (dx, 360, dz), (dx, 250, dz), (dx, 120, dz), (dx, 20, dz), (dx, -0.6, dz)],
@@ -416,12 +414,26 @@ def add_tubing(design):
     return tc
 
 
-# MP3V5004GP on the neck board (KiCad U2 at x 13, y 36.25, side port toward the mouthpiece).
-# shortcut: package and port are placeholders sized from the Case 1369 outline; check against the part.
-BITE_SENSOR = dict(centre=(0.0, P["neck_board_top"] - 36.25), size=(10.5, 7.6, 3.5), port_z=2.55)
+def breath_line(design):
+    """MS4525DO outline and the breath tube from the mouthpiece's front barb to its port."""
+    base = P["sections"][-1][0] - 12.0
+    AP = design.appearances.itemByName
+    tc = [o for o in design.rootComponent.occurrences if o.component.name == "Tubing"][0].component
+    px, pz, tip = _sensor(tc, BREATH_SENSOR, "MS4525DO", AP("Glass"), AP("Nickel"))
+    port_y = tip - 2.0  # tube slides 2 mm onto the port
+    _tube(tc, [(0, base - 2.0, 2.2), (0, base - 9.0, 3.0), (px / 2, base - 18.0, pz - 1.0), (px, port_y + 6.0, pz),
+               (px, port_y, pz)], "breath tube", AP("Pearl ivory"))
+
+
+# MP3V5004GP, U2 at x 13, y 36.25. NXP case 1369-01 (98ASA99303D) outline, nominal: body D = E1 12.07 square,
+# A 8.0 tall, port T 3.05 OD, F 6.35 past the body, axis M 7.11 above the seating plane and N 2.15 off centre
+# toward pins 5-8. The 18.2 mm lead span sits under 2 mm high and is left out.
+BITE_SENSOR = dict(centre=(0.0, P["neck_board_top"] - 36.25), size=(12.07, 12.07, 8.0), port=(2.15, 7.11), port_len=6.35,
+                   port_r=1.525)
+BITE_TUBE = dict(od=4.0, wall=0.8)  # 2.4 mm bore: stretches over the 3.05 mm port and the 2.8 mm mouthpiece barb
 # pocket span above the socket top, mm: 14-24 mm back from the tip, where the teeth sit and the mouthpiece is
 # thick enough that the bladder's groove keeps 1 mm of wall to the outside
-BITE = dict(y=(34.0, 44.0), half_w=4.0, depth=3.0, barb_x=5.0)
+BITE = dict(y=(34.0, 44.0), half_w=4.0, depth=3.0, barb_x=5.0, barb_r=1.4)
 # Bite bladder: moulded silicone, Shore 40A. A hollow pillow with a lip that snaps into an undercut groove
 # in the pocket (sealed with a bead of RTV silicone) and an outlet nipple pressed into a counterbore over
 # the bite channel. A 3.6 mm pillow with a 0.5 mm wall gives about 2.5 mm of squeeze before it bottoms.
@@ -459,7 +471,7 @@ def add_bite_line(design):
     _bite_bladder(mp, mpb, floor, crown, y0, y1, bx * 0.5, ym, AP("Pearl ivory"))  # translucent silicone look, like the tubing
 
     # channel: up the mouthpiece beside the breath bore, then across to the bladder's outlet
-    _ycyl(mp, bx, 0, base - 5.0, base + 0.2, 1.0, JOIN, mpb)  # third barb
+    _ycyl(mp, bx, 0, base - 5.0, base + 0.2, BITE["barb_r"], JOIN, mpb)  # third barb
     _ycyl(mp, bx, 0, base - 5.5, ym + 0.5, 0.5, CUT, mpb)
     sk = mp.sketches.add(mp.xYConstructionPlane)
     sk.isLightBulbOn = False
@@ -478,17 +490,20 @@ def add_bite_line(design):
     ei.participantBodies = [mpb]
     mp.features.extrudeFeatures.add(ei)
 
-    # bite sensor placeholder and its side port
-    (cx, cy), (sw, sl, sh) = BITE_SENSOR["centre"], BITE_SENSOR["size"]
-    pz = BITE_SENSOR["port_z"]
-    b = _box(tc, cx - sw / 2, cx + sw / 2, cy - sl / 2, cy + sl / 2, 0.8, 0.8 + sh, NEW).bodies.item(0)
-    b.name, b.appearance = "MP3V5004GP (placeholder)", AP("Glass")
-    b = _ycyl(tc, cx, pz, cy + sl / 2 - 0.5, cy + sl / 2 + 4.5, 1.2, NEW).bodies.item(0)
-    b.name, b.appearance = "MP3V5004GP port", AP("Nickel")
-    port_y = cy + sl / 2 + 2.5
-    # down the +X side, clear of the breath sensor and its tube, then in to the port
-    _tube(tc, [(bx, base - 2.0, 0), (bx + 1.5, base - 13.0, 2.0), (9.0, base - 28.0, 4.0), (9.0, cy + 21.0, 4.5),
-               (6.0, port_y + 6.0, 3.2), (0.5, port_y + 2.5, pz), (0, port_y, pz)], "bite tube", AP("Pearl ivory"))
+    bite_tube(design)
+
+
+def bite_tube(design):
+    """MP3V5004GP outline and the bite tube from the third barb, down the +X side past the breath sensor."""
+    base = P["sections"][-1][0] - 12.0
+    AP = design.appearances.itemByName
+    tc = [o for o in design.rootComponent.occurrences if o.component.name == "Tubing"][0].component
+    px, pz, tip = _sensor(tc, BITE_SENSOR, "MP3V5004GP", AP("Glass"), AP("Nickel"))
+    cy, bx = BITE_SENSOR["centre"][1], BITE["barb_x"]
+    port_y = tip - 3.0  # tube slides 3 mm onto the port
+    _tube(tc, [(bx, base - 2.0, 0), (bx + 1.5, base - 13.0, 2.0), (9.0, base - 28.0, 4.0), (9.0, cy + 19.0, pz),
+               (5.0, port_y + 5.0, pz), (px + 0.3, port_y + 2.5, pz), (px, port_y, pz)], "bite tube", AP("Pearl ivory"),
+          BITE_TUBE)
 
 
 def run(_context: str):
