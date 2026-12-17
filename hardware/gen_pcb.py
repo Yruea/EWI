@@ -78,6 +78,42 @@ BOARDS = {
         regions=[((1, 43, 25, 45.5), ["C1", "C2", "C3", "C4"])]),
 }
 
+# Key sensor positions, mm in the player's view (x to the player's right, y toward the bell), about
+# the key stack's centre line. APPROXIMATE, from alto key spacing in fingering charts and photos:
+# replace with measurements from a real alto (SPEC M4) and rerun. Each key's hall switch sits under
+# its key; U<n> reads K<first + n - 1>. Front F is left out to fit 12 keys on the left hand.
+KEYS = {
+    "ewi-keys-upper": dict(first=1, size=(40, 112), centre=(26, 3), keys=[  # left hand
+        ("octave (thumb, back)", 8, 30), ("palm D", -17, 6), ("palm Eb", -21, 17), ("palm F", -15, 26),
+        ("B (LH1)", 0, 18), ("bis Bb", 0, 31), ("A (LH2)", 0, 44), ("G (LH3)", 0, 70),
+        ("G# (pinky table)", -14, 82), ("low C#", -20, 93), ("low B", -12, 95), ("low Bb", -17, 105)],
+        regs=[(32, 58), (32, 90)], link=26),
+    "ewi-keys-lower": dict(first=13, size=(36, 100), centre=(12, 3), keys=[  # right hand
+        ("high E (side)", 16, 6), ("side C", 16, 22), ("side Bb", 16, 31), ("F (RH1)", 0, 12),
+        ("E (RH2)", 0, 37), ("alt F#", 8, 50), ("D (RH3)", 0, 62), ("high F# (side)", 17, 48),
+        ("low Eb (pinky)", 9, 80), ("low C (pinky)", 9, 91)],
+        regs=[(5, 30), (5, 80)], link=6),
+}
+
+
+def key_board(name, first, size, centre, keys, regs, link):
+    """Sensors at the key positions, each with its pull-up and decoupling cap against its pins;
+    shift registers and the link connector in the space between keys."""
+    n = len(keys)
+    fixed = {f"U{i + 1}": (centre[0] + x, centre[1] + y, 0) for i, (_, x, y) in enumerate(keys)}
+    fixed |= {f"U{n + r + 1}": (x, y, 0) for r, (x, y) in enumerate(regs)}
+    fixed["J1"] = (link, None, "top")
+    near = {}
+    for i in range(n):
+        near[f"C{i + 1}"] = (f"U{i + 1}", "1")  # VDD
+        near[f"R{i + 1}"] = (f"U{i + 1}", "2")  # OUT
+    near |= {f"C{n + r + 1}": (f"U{n + r + 1}", "16") for r in range(len(regs))}
+    near[f"C{n + len(regs) + 1}"] = ("J1", "2")  # KEY_VDD
+    return dict(size=size, layers=2, planes={"B.Cu": "GND"}, fixed=fixed, near=near, regions=[])
+
+
+BOARDS |= {name: key_board(name, **cfg) for name, cfg in KEYS.items()}
+
 
 def netlist(board):
     out = HERE / board / f"{board}.xml"

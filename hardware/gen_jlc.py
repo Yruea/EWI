@@ -51,6 +51,8 @@ LCSC = {
     ("USBLC6-2SC6", "SOT-23-6"): "C7519",             # ST
     ("PCM5102A", "TSSOP-20_4.4x6.5mm_P0.65mm"): "C107671",
     ("ESP32-S3-MINI-1-N8", "ESP32-S2-MINI-1"): "C2913206",
+    ("DRV5033FAQDBZR", "SOT-23"): "C2869057",         # key hall switches
+    ("74HC165PW", "TSSOP-16_4.4x5mm_P0.65mm"): "C80696",  # Nexperia 74HC165PW,118
     # connectors and switches
     ("USB-C", "USB_C_Receptacle_HRO_TYPE-C-31-M-12"): "C165948",
     ("Headphones", "Jack_3.5mm_PJ320D_Horizontal"): "C431535",
@@ -59,6 +61,7 @@ LCSC = {
     ("OLED SSD1306 128x64", "JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal"): "C160404",
     ("To neck board", "JST_SH_SM05B-SRSS-TB_1x05-1MP_P1.00mm_Horizontal"): "C136657",
     ("To main board", "JST_SH_SM05B-SRSS-TB_1x05-1MP_P1.00mm_Horizontal"): "C136657",
+    ("To main board", "JST_SH_SM07B-SRSS-TB_1x07-1MP_P1.00mm_Horizontal"): "C160406",
     ("To upper key board", "JST_SH_SM07B-SRSS-TB_1x07-1MP_P1.00mm_Horizontal"): "C160406",
     ("To lower key board", "JST_SH_SM07B-SRSS-TB_1x07-1MP_P1.00mm_Horizontal"): "C160406",
     ("Power", "SW_SPDT_PCM12"): "C221841",            # PCM12SMTR
@@ -176,7 +179,7 @@ def cpl(pcb, out, refs):
 
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["ewi-main", "ewi-neck"]:
+    for name in sys.argv[1:] or ["ewi-main", "ewi-neck", "ewi-keys-upper", "ewi-keys-lower"]:
         pcb = HERE / name / f"{name}.kicad_pcb"
         out = HERE / "jlcpcb" / name
         shutil.rmtree(out, ignore_errors=True); out.mkdir(parents=True)

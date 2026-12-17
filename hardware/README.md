@@ -51,6 +51,8 @@ The drawing style is label-based: every pin has a short wire and a net label, so
 |---|---|---|---|
 | Main | 32 x 110 mm | 4: F signal, In1 GND plane, In2 signal, B signal | Fully routed, 0 DRC errors, 0 parity errors |
 | Neck | 26 x 52 mm | 2: F signal, B GND pour | Fully routed, 0 DRC errors, 0 parity errors |
+| Upper keys (left hand) | 40 x 112 mm | 2: F signal, B GND pour | Fully routed, 0 DRC errors, 0 parity errors |
+| Lower keys (right hand) | 36 x 100 mm | 2: F signal, B GND pour | Fully routed, 0 DRC errors, 0 parity errors |
 
 The only remaining DRC findings are library-table warnings from the local KiCad setup.
 
@@ -64,7 +66,15 @@ The only remaining DRC findings are library-table warnings from the local KiCad 
 - Freerouting router settings only take effect as environment variables (`FREEROUTING__ROUTER__...`); it ignores the command-line forms.
 - Antenna end of the ESP32 module sits at the top board edge. The footprint's keepout keeps all copper out above it.
 - PJ320D jacks are 4-pole. A TRS plug's sleeve touches both R2 and S, so both connect to GND in the schematic.
-- Key boards wait for key positions measured on a real alto (SPEC M4).
+- Key boards: each DRV5033FA hall switch sits at its key's position, with its 10k pull-up and 10n cap against its pins. The positions in `KEYS` are **approximate**, estimated from alto key spacing in fingering charts and photos. Replace them with measurements from a real alto (SPEC M4) and rerun `gen_pcb.py` and `gen_jlc.py`.
+- Key map (shift-register bit order, as the firmware reads it):
+
+| Bits | Keys |
+|---|---|
+| K01-K12, upper board, left hand | octave (thumb), palm D, palm Eb, palm F, B, bis Bb, A, G, G#, low C#, low B, low Bb |
+| K13-K22, lower board, right hand | high E (side), side C, side Bb, F, E, alt F#, D, high F# (side), low Eb, low C |
+
+  Front F is left out, so the left hand fits the 12 inputs the schematic gives it. Palm F plays the same note.
 
 ## JLCPCB order files
 
@@ -80,7 +90,7 @@ The only remaining DRC findings are library-table warnings from the local KiCad 
 | `<board>-bom.csv` | `Comment, Designator, Footprint, LCSC Part #`, one line per value and footprint. |
 | `<board>-cpl.csv` | `Designator, Mid X, Mid Y, Layer, Rotation` in mm, only for parts in the BOM. |
 
-- Order the main board as 4 layers, 1.6 mm, and the neck board as 2 layers.
+- Order the main board as 4 layers, 1.6 mm, and the neck and key boards as 2 layers.
 - LCSC part numbers come from the JLCPCB parts library (`LCSC` in `gen_jlc.py`), basic parts first: 34 of 36 lines on the main board and 5 of 7 on the neck. The BQ25185, TPA6132A2, MS4525DO and MP3V5004GP are not stocked by LCSC: order them through JLCPCB global sourcing or solder them by hand.
 - Rotations and centres are fitted per part, not taken from a footprint-name table: JLCPCB places each LCSC part at the angle and origin of its EasyEDA footprint, so `gen_jlc.py` fetches that footprint (cached in `.tools/easyeda/`), fits the KiCad pads onto it, and writes the corrected angle and centre. This is why the two SOT-23-5 regulators differ: AP2112K +270°, TPS7A2033 +180°. Other corrections: AO3401A +180°, USBLC6 and PCM5102A +270°, JST PH +180°; the ESP32 module, USB-C and PJ320D centres move 2.55, 1.57 and 0.92 mm. The run stops if any fit is off by 0.5 mm or more. The four parts without an LCSC number (BQ25185, TPA6132A2, MS4525DO, MP3V5004GP) keep KiCad's angle: check them in JLCPCB's placement preview.
 
